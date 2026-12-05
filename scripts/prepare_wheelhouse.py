@@ -22,7 +22,7 @@ def main():
         # Copy project to staging; do not mutate a user's source checkout.
         work=tmp/"src";work.mkdir()
         shutil.copytree(ROOT/"src",work/"src")
-        shutil.copy2(ROOT/"pyproject.toml",work)
+        for name in ("pyproject.toml","LICENSE","THIRD_PARTY_NOTICES.md"):shutil.copy2(ROOT/name,work)
         env=dict(os.environ,PYTHONPATH=str(work/"src"))
         schemas=work/"src/aethergeometry/schemas";schemas.mkdir(exist_ok=True)
         for kind in ("project","request","result","scene","experiment"):

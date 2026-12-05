@@ -4,4 +4,4 @@ The initial implementation uses Python 3.11–3.12, NumPy, SciPy/Qhull, Shapely/
 
 The Qhull path has fixed options without QJ. Voronoi uses bounded exact rational half-plane clipping followed by rounded cell verification. GEOS operations are numerical topology, not exact proof. Mesh topology and algebraic volume are not evidence of an embedded solid. Unsupported geometry types and metadata are rejected rather than silently discarded.
 
-Dependency ranges are development admission ranges, not qualified locks. Platform-specific wheel hashes, distribution licensing and SBOM remain hard F1 obligations. No repository license has been selected because the normative handoff reserves this decision to the owner.
+Target wheel hashes are committed for Windows and Ubuntu Python 3.11/3.12. MIT was selected under the owner's explicit licensing request. The qualification matrix records actual wheel license metadata, embedded notices and an SBOM; legal redistribution review of any repackaged native libraries remains separate.

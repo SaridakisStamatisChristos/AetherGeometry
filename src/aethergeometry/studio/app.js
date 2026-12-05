@@ -119,7 +119,7 @@ function showTable(){
 }
 function drawSection(out){
  const view=$("sectionView");view.replaceChildren();const nodes=out?.nodes,segments=out?.segments;
- view.hidden=!nodes||!segments;if(view.hidden)return;
+ view.toggleAttribute("hidden",!nodes||!segments);if(!nodes||!segments)return;
  const pts=Object.values(nodes).map(n=>n.xy);
  if(!pts.length)return;
  let x0=Infinity,y0=Infinity,x1=-Infinity,y1=-Infinity;

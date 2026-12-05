@@ -96,5 +96,7 @@ jobs:
           path: |
             ${{ runner.temp }}/geometry-evidence
             wheel-audit.json
+            sbom.cdx.json
+            wheel-notices/
             wheelhouse/aethergeometry-*.whl
             wheelhouse/project-wheel.sha256
