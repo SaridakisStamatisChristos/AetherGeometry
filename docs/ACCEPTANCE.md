@@ -1,38 +1,54 @@
-# Initial acceptance ledger
+# A–F acceptance ledger — UCS-Pro R7
 
-**Disposition: development implementation; no release qualification.** The handoff is authoritative. All 30 initial gates remain open until all their required evidence is observed; no green scoped job substitutes for the full gate.
+**Disposition: conditional; release qualification not established.** The normative handoff is unchanged. This ledger records observed evidence against candidate `09f1bebb138eea53ce1b7575ddc2d988b00d6676`. The following documentation-only commit records evidence, not a new qualified executable. No gate is closed merely because a file exists.
 
-| Package | Current implementation surface | Remaining acceptance evidence |
+## Observed evidence
+
+- [Scoped CI 47524748801](https://github.com/SaridakisStamatisChristos/AetherGeometry/actions/runs/47524748801): Ubuntu/Python 3.12, 76 passed, zero failed/skipped, one warning; compile, wheel and schema builds passed.
+- [Target lock admission 47520972382](https://github.com/SaridakisStamatisChristos/AetherGeometry/actions/runs/47520972382): four successful Windows/Ubuntu interpreter lanes; twelve committed dependency locks.
+- [Prior integrated run 47521559489](https://github.com/SaridakisStamatisChristos/AetherGeometry/actions/runs/47521559489): four lanes failed; observed browser section-visibility defect and wheel Header serialization defect. Repairs and regressions are in the current candidate. See [FAILURES](FAILURES.md).
+- [Integrated qualification 47524769567](https://github.com/SaridakisStamatisChristos/AetherGeometry/actions/runs/47524769567): exact candidate, status at ledger creation: installed (windows-latest, 3.11) in_progress; installed (ubuntu-22.04, 3.11) in_progress; installed (windows-latest, 3.12) in_progress; installed (ubuntu-22.04, 3.12) in_progress. Final results must be inspected; pending is not PASS.
+- [Candidate file identity manifest](evidence/candidate-09f1bebb.json): actual Git blob object IDs and byte counts.
+
+## Work-package evidence
+
+VERIFIED below means the particular acceptance scope was exercised by the observed scoped suite; it is not cross-platform release certification. PARTIAL means implementation plus some tests exist, but specified evidence remains outstanding. All other hard acceptance criteria remain unwaived.
+
+| Gate | State | Evidence and remaining work |
 |---|---|---|
-| A1 | pyproject, operations.capabilities, stack ADR | pinned platform wheel locks and clean kernel-only installation |
-| A2 | contracts, ProjectV1 | discriminated schemas, all geometry variants, strict size/alias adversaries |
-| A3 | kernel exact signs, NumericPolicy | exhaustive and adversarial tests; bounded determinant policies |
-| A4 | registry, SDK, CLI | installed command parity, schema conformance |
-| A5 | project, jobs, bundle | cross-platform spawn, recovery, cancellation, staged runs, migrations |
-| B1 | exact segment and line relations | exhaustive oracle, constructed-coordinate residual coverage |
-| B2 | triangle and circle constructions | stable branch, near tangency, degenerate validation |
-| B3 | construction evaluation and edits | incremental invalidation, transforms, persistent undo |
-| B4 | GEOS and shoelace measures | full analytic and adversarial fixtures |
-| B5 | overlay, precision, repair | mixed dimensional, membership and topology delta checks |
-| C1 | hull and real trace | exhaustive subsets, trace replay and alias checks |
-| C2 | Qhull and original-coordinate validation | adversarial sites and independent reference checks |
-| C3 | rational clipped cells | partition and all vertex nearest-site checks, resource measurements |
-| C4 | KD-tree/STRtree | tie, radius, snapshot and brute-force comparisons |
-| C5 | seeded gallery and requests | frozen comparison sweeps and provenance |
-| D1 | bounded strict OBJ/STL import, exact weld | binary/ASCII cases, source preservation, exports |
-| D2 | mesh topology and raw volume | vertex-link, winding and adversarial fixtures |
-| D3 | indexed section and loop assembly | tangent, coplanar, open and residual fixtures |
-| D4 | CPU static figures | actual gallery artifacts, coordinate anchors and visual inspection |
-| D5 | trace/reveal frames and ffprobe | verified encoding, cancellation and reproducibility |
-| E1 | loopback API and local assets | security adversaries, readiness, no-network browser |
-| E2 | editable viewport and object/construction UI | real browser drag/undo/keyboard/reopen tests |
-| E3 | spatial and mesh inspection UI | upload, selection, cancellation, responsive browser evidence |
-| E4 | timeline and artifact exports | shared run parity, accessibility and artifact inspection |
-| E5 | 12 editable gallery templates | edit each template, replay, offline end-to-end |
-| F1 | installers and build config | lockfiles, offline wheelhouse, SBOM, license approval |
-| F2 | SDK/CLI and partial interchange | all natural commands, loss reporting and round trips |
-| F3 | scoped development workflow | full Windows/Ubuntu matrix and offline browser evidence |
-| F4 | numerical tests and smoke benchmark | observed test results and medium workloads, RSS and raw timing |
-| F5 | this ledger and retained handoff | all preceding hard gates, actual final artifacts and owner authority |
+| A1 | PARTIAL | Core/studio wheel locks, capability probes; final installed core-only verification pending. |
+| A2 | PARTIAL | Typed objects, schema and rejection tests; all-variant round-trip and broader malformed-array cases outstanding. |
+| A3 | PARTIAL | 729 exact orientation triples, cancellation witness, metamorphic checks; broader resource and extreme arithmetic evidence outstanding. |
+| A4 | PARTIAL | Shared registry, SDK and CLI tested; installed command parity pending. |
+| A5 | PARTIAL | Immutable revisions, concurrency, fault injection, persisted history, stale and cancelled jobs, source bundle integrity; final platform evidence and artifact lifecycle coverage pending. |
+| B1 | PARTIAL | 6,561 grid segment combinations, exact line relations and rounding fixtures; complete constructed-coordinate residual coverage outstanding. |
+| B2 | PARTIAL | Analytic triangle and circle cases, 100 seeded construction adversaries, near tangent tests; branch replay and full residual evidence outstanding. |
+| B3 | PARTIAL | Typed DAG, explicit affine/unit transformation, durable undo/redo; diamond invalidation and live degeneracy recovery evidence outstanding. |
+| B4 | PARTIAL | Analytic square-hole, boundary and centroid checks, explicit point-on-surface; complete concavity/translation/empty fixtures outstanding. |
+| B5 | PARTIAL | Overlay area identity and mixed dimensions, sampled membership, explicit snap/repair; full buffer error fixture outstanding. |
+| C1 | PARTIAL | Exhaustive 512 grid subsets, exact containment, alias tests and real trace; complete trace replay and permutation evidence outstanding. |
+| C2 | PARTIAL | Analytic triangulations, 100 seeded spatial adversaries, exact empty-circle checks; near-degenerate/backend-failure cases and medium workload evidence outstanding. |
+| C3 | VERIFIED | One/two-site, collinear/boundary/duplicate and outside-window cases; 100 seeded partitions, coverage and original nearest-site checks. |
+| C4 | VERIFIED | 100 brute-force clouds, ties, radius zero, empty/k>n, source snapshot mutation and STRtree candidate false positive. |
+| C5 | PARTIAL | Frozen sweep IDs and diagnostic retention; full comparative experiment replay and exported count parity outstanding. |
+| D1 | PARTIAL | OBJ, ASCII/binary STL, explicit welding and source bundle test; all malformed/oversize and export round trips outstanding. |
+| D2 | PARTIAL | Tetra/cube, open and reversed meshes, bow-tie vertex, 100 seeded analytic cases; triple-edge and complete adversarial evidence outstanding. |
+| D3 | VERIFIED | Cube central/outside/coplanar/tangent/open-section cases; 100 seeded section cases and basis/reconstruction residuals. |
+| D4 | PARTIAL | Twelve SVG/PNG scenes tested, no executable SVG; coordinate anchor and actual visual review outstanding. |
+| D5 | PARTIAL | Frame manifests, actual trace vs presentation reveal, missing FFmpeg fallback; FFprobe and interrupted export qualification outstanding. |
+| E1 | PARTIAL | Loopback API security, stale revision, route blocking; Linux OS-level isolation lane and full malformed API tests pending. |
+| E2 | PARTIAL | Actual browser drag/undo/keyboard exercised by prior run; repaired integrated browser suite pending, construction and hole-edit evidence incomplete. |
+| E3 | PARTIAL | Actual linked section view repaired, imported cloud spatial browser path added; final browser evidence, imported mesh controls and cancellation/pagination coverage incomplete. |
+| E4 | PARTIAL | JSON/SVG/PNG real-run parity observed in prior browser run; added frames/browser bundle path; complete MP4/contrast/visual evidence pending. |
+| E5 | PARTIAL | Twelve actual gallery operations and edited input regression tests; frozen source bundle and blank-to-publication browser test pending. |
+| F1 | PARTIAL | MIT selected with explicit owner authority; wheel lock and native installer evidence, actual notice extraction and CycloneDX inventory added; final exact revision matrix and legal review of repackaged binaries outstanding. |
+| F2 | PARTIAL | SDK, CLI, CSV/OBJ/STL/WKT/NPZ/neutral exchange, portable source bundles; complete installed commands and neutral consumer compatibility pending. |
+| F3 | PARTIAL | Full candidate matrix launched; no pending lane treated as green. Windows page-route isolation is not OS-wide network isolation. |
+| F4 | PARTIAL | 76 tests plus exhaustive and seeded subcases; small/medium benchmark implemented; actual medium samples, cold-start, 180-frame video baseline and UI latency still need observed evidence. |
+| F5 | PARTIAL | README, license, notes, file manifest, exact candidate and failure lineage retained; all hard requirements and final visual/artifact inspections not yet closed. |
 
-No neighboring repository was changed. G–L remain specified, not implemented. License is an owner decision under the handoff. No external runtime or independent provider certification is asserted.
+## R01–R14 claim ledger
+
+R01 local runtime PARTIAL; R02 typed immutable data PARTIAL; R03 predicate semantics PARTIAL; R04 planar/graph PARTIAL; R05 spatial computation PARTIAL; R06 meshes PARTIAL; R07 scientific publication PARTIAL; R08 browser persistence PARTIAL; R09 SDK/CLI PARTIAL; R10 cross-platform qualification PARTIAL; R11 reproducibility/benchmarks PARTIAL; R12 neutral interoperability PARTIAL (native consumers outside this authorized campaign); R13 expansion deferred to G–L; R14 licensing/provenance PARTIAL (MIT and notices present, binary evidence pending).
+
+Assumptions: x86-64 Windows and Ubuntu, Python 3.11–3.12; bounded core domain; CPU-only renderer; external FFmpeg optional. No universal exact constructions, solid certification, native integration or comparative performance claim. G–L remain unimplemented and their complete specification is preserved. No neighboring repository changes, tag, release or merge. No independent-provider certification is claimed.

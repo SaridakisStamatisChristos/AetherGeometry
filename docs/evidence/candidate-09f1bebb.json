@@ -1,0 +1,403 @@
+{
+  "candidate_commit": "09f1bebb138eea53ce1b7575ddc2d988b00d6676",
+  "git_tree": "54a299ccbad8ad9a80c8ed2744b143fc61eee561",
+  "hash_type": "Git blob object ID (not raw file SHA-256)",
+  "files": [
+    {
+      "path": ".github/workflows/dependency-locks.yml",
+      "git_blob": "6a4288d414ded96bfb0e4ee1193d83a4a3504bd7",
+      "bytes": 781
+    },
+    {
+      "path": ".github/workflows/qualification.yml",
+      "git_blob": "2057c458091485e8a18a16094a23a327967008f6",
+      "bytes": 4930
+    },
+    {
+      "path": ".github/workflows/scoped.yml",
+      "git_blob": "e7822f2363eff1d7c1a04c7e729b5daf6349113d",
+      "bytes": 989
+    },
+    {
+      "path": ".gitignore",
+      "git_blob": "e43be22a567965b22552d41cd51c8ee427f9e0e0",
+      "bytes": 94
+    },
+    {
+      "path": "AGENTS.md",
+      "git_blob": "c3197d97278f514937fc56c3d2d2eb1caecbf288",
+      "bytes": 4923
+    },
+    {
+      "path": "CLAUDE.md",
+      "git_blob": "ae8c701b6fd793a84418850ae0e68dab20102a63",
+      "bytes": 2472
+    },
+    {
+      "path": "LICENSE",
+      "git_blob": "cb0ecd77c87dec71f79961b4ae5cdd9f74125f78",
+      "bytes": 1116
+    },
+    {
+      "path": "README.md",
+      "git_blob": "69ed9b11d333ae9779bcfc68088bd19834634837",
+      "bytes": 7407
+    },
+    {
+      "path": "THIRD_PARTY_NOTICES.md",
+      "git_blob": "3fefcdef2c5f9b30133a8f599f38778bbf2cb112",
+      "bytes": 1306
+    },
+    {
+      "path": "docs/ACCEPTANCE.md",
+      "git_blob": "576ae625f72dde1a30873c766da0ce14715e6b7a",
+      "bytes": 3441
+    },
+    {
+      "path": "docs/BASELINE.md",
+      "git_blob": "047a64b7d01ab2dce8e4992f57c00bf44fbcc3e8",
+      "bytes": 742
+    },
+    {
+      "path": "docs/FAILURES.md",
+      "git_blob": "ca3db99afc218c1a9e0618624e81f00ddec47573",
+      "bytes": 1564
+    },
+    {
+      "path": "docs/INSTALLATION.md",
+      "git_blob": "1b05c196d52a61b2e87553e5716b52a374af265d",
+      "bytes": 1634
+    },
+    {
+      "path": "docs/Master-Implementation-Handoff.md",
+      "git_blob": "bad5d279f0fb5ffaa05363b5879ae0c6596b078a",
+      "bytes": 133269
+    },
+    {
+      "path": "docs/PERFORMANCE.md",
+      "git_blob": "60fd43de0f15a535ffbbd60fb41babfeba405bdb",
+      "bytes": 1026
+    },
+    {
+      "path": "docs/RELEASE-NOTES.md",
+      "git_blob": "a8f44188dd53fa27b81f1f09fa2c48bf47cf19b9",
+      "bytes": 600
+    },
+    {
+      "path": "docs/STACK.md",
+      "git_blob": "fc1810e721fe50da19ac6d67a5418e6bf1df3707",
+      "bytes": 1213
+    },
+    {
+      "path": "docs/assets/architecture.svg",
+      "git_blob": "52f5c2a6e35bae4cced69ab2c14e263a13de4e73",
+      "bytes": 2091
+    },
+    {
+      "path": "docs/assets/banner.svg",
+      "git_blob": "daad16e743885c8eead87193780ac5e649f08de8",
+      "bytes": 2775
+    },
+    {
+      "path": "docs/assets/laboratories.svg",
+      "git_blob": "df563e6502e597c7b62e32590b5ecb8535540cbd",
+      "bytes": 4980
+    },
+    {
+      "path": "geometry.ps1",
+      "git_blob": "d2de7242f1b929dca59e6754fa980036b1b6888f",
+      "bytes": 98
+    },
+    {
+      "path": "geometry.sh",
+      "git_blob": "873971126cbc88c1ae17f0bab10f0b1633d71b55",
+      "bytes": 101
+    },
+    {
+      "path": "install.ps1",
+      "git_blob": "973b40ac6a3a0c08699276fc733f29c174675cc6",
+      "bytes": 461
+    },
+    {
+      "path": "install.sh",
+      "git_blob": "a5ef0fddd8d9c20956c935487b86632d6f66ad49",
+      "bytes": 116
+    },
+    {
+      "path": "pyproject.toml",
+      "git_blob": "5182776867d971f3554de5096f5b04f0b47999c5",
+      "bytes": 1049
+    },
+    {
+      "path": "requirements-lock/README.md",
+      "git_blob": "e17bd8df7e18922df812582a55dc1062988267b5",
+      "bytes": 833
+    },
+    {
+      "path": "requirements-lock/core-linux-3.11.txt",
+      "git_blob": "2de65a28b763d7752501eb961682b1dd3fe7c8c8",
+      "bytes": 975
+    },
+    {
+      "path": "requirements-lock/core-linux-3.12.txt",
+      "git_blob": "4edad227f172e0119a0238f236d45ab8529dc0c9",
+      "bytes": 975
+    },
+    {
+      "path": "requirements-lock/core-windows-3.11.txt",
+      "git_blob": "82f125028c5a2020c5a16b73358970d84a46552d",
+      "bytes": 975
+    },
+    {
+      "path": "requirements-lock/core-windows-3.12.txt",
+      "git_blob": "1009c0f8e224100f2b32aec540f1a430e8fc17e8",
+      "bytes": 975
+    },
+    {
+      "path": "requirements-lock/studio-linux-3.11.txt",
+      "git_blob": "0dcc9d342510a670371708245cf7ecea7d924f5f",
+      "bytes": 2692
+    },
+    {
+      "path": "requirements-lock/studio-linux-3.12.txt",
+      "git_blob": "8781bb86e0fab5d826b94b188f8ebcfcf950f31f",
+      "bytes": 2692
+    },
+    {
+      "path": "requirements-lock/studio-windows-3.11.txt",
+      "git_blob": "27816b9a2ad52806ad6aa4a80563fd86066746ab",
+      "bytes": 2692
+    },
+    {
+      "path": "requirements-lock/studio-windows-3.12.txt",
+      "git_blob": "9d6f6616b046ac6d7c1049bbc105f17b5907af2d",
+      "bytes": 2692
+    },
+    {
+      "path": "requirements-lock/test-linux-3.11.txt",
+      "git_blob": "632d61c9e804e34eb0a0490ae3dc3df1c45537fc",
+      "bytes": 4732
+    },
+    {
+      "path": "requirements-lock/test-linux-3.12.txt",
+      "git_blob": "e39b405ccb5e3c798d51f156f0f772f7dd5c1271",
+      "bytes": 4732
+    },
+    {
+      "path": "requirements-lock/test-windows-3.11.txt",
+      "git_blob": "80405049b6d2b2aed2ac420c468e17ab2bb2f355",
+      "bytes": 4827
+    },
+    {
+      "path": "requirements-lock/test-windows-3.12.txt",
+      "git_blob": "3250d0408c14c2f4ebefe6572644d00f38179c4b",
+      "bytes": 4827
+    },
+    {
+      "path": "scripts/install_locked.py",
+      "git_blob": "0f136c9efbdd6b270e88165a0e2c0398e7410651",
+      "bytes": 1647
+    },
+    {
+      "path": "scripts/installed_smoke.py",
+      "git_blob": "ff24861832c434ae9a4bb7cd874f279e22d0564d",
+      "bytes": 2581
+    },
+    {
+      "path": "scripts/lock_wheels.py",
+      "git_blob": "d0cfa2b352b7c3494eaa2147e417c9d64848bba4",
+      "bytes": 1994
+    },
+    {
+      "path": "scripts/offline_check.py",
+      "git_blob": "f3685345c7b6df9507f4e2c0821d3fd20b8c0ccb",
+      "bytes": 2688
+    },
+    {
+      "path": "scripts/prepare_wheelhouse.py",
+      "git_blob": "a7f3aa4009ae0cb3fb6a9983e258c9e9f3f044b6",
+      "bytes": 2644
+    },
+    {
+      "path": "scripts/qualification_assets.py",
+      "git_blob": "aa94354a9d09196e645a83b1c861fa184e7e13fd",
+      "bytes": 768
+    },
+    {
+      "path": "scripts/wheel_audit.py",
+      "git_blob": "1ece0f216956cd4075c143bb778003cf997c398a",
+      "bytes": 2386
+    },
+    {
+      "path": "src/aethergeometry/__init__.py",
+      "git_blob": "0b98237b0d721306e816329ba646dfd19f69f0bb",
+      "bytes": 778
+    },
+    {
+      "path": "src/aethergeometry/__main__.py",
+      "git_blob": "a93413c86e55a6c0cd4b6f2761c4398171a0cee2",
+      "bytes": 76
+    },
+    {
+      "path": "src/aethergeometry/benchmark.py",
+      "git_blob": "e1be51f80e83bdcf5e5da95623a74055f38b4dce",
+      "bytes": 7671
+    },
+    {
+      "path": "src/aethergeometry/cli.py",
+      "git_blob": "25f000aabad68632b0cbafd0660e13e731408bcc",
+      "bytes": 7545
+    },
+    {
+      "path": "src/aethergeometry/constructions.py",
+      "git_blob": "74c2be1b8d6c726640fba9b3bc187ea7db69fcff",
+      "bytes": 4350
+    },
+    {
+      "path": "src/aethergeometry/contracts.py",
+      "git_blob": "aba6c24a782c975fd10c061c0b6450e9dcfa0cdf",
+      "bytes": 12903
+    },
+    {
+      "path": "src/aethergeometry/experiments.py",
+      "git_blob": "74503e697b74d63d22117a04ad35af6cd4967976",
+      "bytes": 7896
+    },
+    {
+      "path": "src/aethergeometry/interchange.py",
+      "git_blob": "226295193b3b01b98a147a6fbdaa1a57caa46da3",
+      "bytes": 11846
+    },
+    {
+      "path": "src/aethergeometry/jobs.py",
+      "git_blob": "abb5491a66c06802b423c428d9cd1f903ca5a3c9",
+      "bytes": 7086
+    },
+    {
+      "path": "src/aethergeometry/kernel.py",
+      "git_blob": "e62abd9c427a95867264eeec43e7d97fe6d9ed6f",
+      "bytes": 9762
+    },
+    {
+      "path": "src/aethergeometry/mesh.py",
+      "git_blob": "bf0f2436a1a1aaa771ef4c24191544f365f6950e",
+      "bytes": 7470
+    },
+    {
+      "path": "src/aethergeometry/operations.py",
+      "git_blob": "30d1e748850a83749d363faf1dbe96f236f7b0e6",
+      "bytes": 12886
+    },
+    {
+      "path": "src/aethergeometry/planar.py",
+      "git_blob": "266e777c12f59439b706643bd81c9472705ac482",
+      "bytes": 4491
+    },
+    {
+      "path": "src/aethergeometry/project.py",
+      "git_blob": "b6c9311f56d983edac34ff927ed05379bb9f65ef",
+      "bytes": 18862
+    },
+    {
+      "path": "src/aethergeometry/render.py",
+      "git_blob": "8652e71fa434b0bf6bbee5663d541171e271957c",
+      "bytes": 16992
+    },
+    {
+      "path": "src/aethergeometry/spatial.py",
+      "git_blob": "08420f536911a02fd74410422d640ed6da16421b",
+      "bytes": 10259
+    },
+    {
+      "path": "src/aethergeometry/studio/__init__.py",
+      "git_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+      "bytes": 0
+    },
+    {
+      "path": "src/aethergeometry/studio/app.js",
+      "git_blob": "8eeeba1c283977508c58ada3ecc82b4d0a6beb35",
+      "bytes": 25968
+    },
+    {
+      "path": "src/aethergeometry/studio/index.html",
+      "git_blob": "4d3f655c624f6245e1a9223ed292e6e09909d557",
+      "bytes": 4693
+    },
+    {
+      "path": "src/aethergeometry/studio/server.py",
+      "git_blob": "8143518035472b09eba4b66e8cd15d4811fc2fc1",
+      "bytes": 13836
+    },
+    {
+      "path": "src/aethergeometry/studio/style.css",
+      "git_blob": "9eed19aeb5e8949b4464bee244b2bd316ef9f57a",
+      "bytes": 3891
+    },
+    {
+      "path": "src/aethergeometry/transforms.py",
+      "git_blob": "e2b7202a4d93c08214061be728a99b484d688208",
+      "bytes": 2649
+    },
+    {
+      "path": "tests/browser/test_workbench.py",
+      "git_blob": "cb8500c3c2fa02a99527a1817a6c2b356c611745",
+      "bytes": 8135
+    },
+    {
+      "path": "tests/test_assurance.py",
+      "git_blob": "b164f15f879a4d7dd54f643b38a8ea00286c73c7",
+      "bytes": 5396
+    },
+    {
+      "path": "tests/test_closure.py",
+      "git_blob": "26c212d9742135772f10419f6e2ab692b935f4f9",
+      "bytes": 3699
+    },
+    {
+      "path": "tests/test_contracts.py",
+      "git_blob": "609aeb7bfc6d068f82c247af6039216242b9af2e",
+      "bytes": 4966
+    },
+    {
+      "path": "tests/test_publication.py",
+      "git_blob": "7ad14b4dc0dd217fbeb2a7b796e4f6adae14dd1a",
+      "bytes": 2840
+    },
+    {
+      "path": "tests/test_reference.py",
+      "git_blob": "b024053ea954c6f567fd15babe94ebf98ac529a4",
+      "bytes": 9145
+    }
+  ],
+  "scoped_run": 47524748801,
+  "scoped_tests": {
+    "passed": 76,
+    "failed": 0,
+    "skipped": 0,
+    "warnings": 1
+  },
+  "qualification_run": 47524769567,
+  "qualification_at_inspection": [
+    {
+      "job": "installed (windows-latest, 3.11)",
+      "status": "in_progress",
+      "conclusion": null
+    },
+    {
+      "job": "installed (ubuntu-22.04, 3.11)",
+      "status": "in_progress",
+      "conclusion": null
+    },
+    {
+      "job": "installed (windows-latest, 3.12)",
+      "status": "in_progress",
+      "conclusion": null
+    },
+    {
+      "job": "installed (ubuntu-22.04, 3.12)",
+      "status": "in_progress",
+      "conclusion": null
+    }
+  ],
+  "full_acceptance": false
+}
