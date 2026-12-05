@@ -32,7 +32,12 @@ def test_100_spatial_adversaries():
         pts=[[0.,0.],[1.,0.],[0.,1.],*rng.uniform(.1,.8,(3,2)).tolist()]
         d=cloud("p",pts)["data"]
         out=delaunay(d)
-        assert out["area"]==pytest.approx(.5,abs=.2)
+        expected=0.
+        for a in pts:
+            for b in pts:
+                if a!=b and all((b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0])>=0 for c in pts):
+                    expected+=(a[0]*b[1]-a[1]*b[0])/2
+        assert out["area"]==pytest.approx(expected,rel=1e-10)
         lookup=dict(zip(out["site_ids"],out["coordinates"]))
         for face in out["faces"]:
             v=np.array([lookup[k] for k in face])

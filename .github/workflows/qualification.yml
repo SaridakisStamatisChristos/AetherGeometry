@@ -1,0 +1,100 @@
+name: Integrated candidate qualification
+on:
+  push:
+    branches: ['qualification/a-f']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  installed:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-22.04, windows-latest]
+        python: ['3.11', '3.12']
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    env:
+      OMP_NUM_THREADS: '1'
+      OPENBLAS_NUM_THREADS: '1'
+      MKL_NUM_THREADS: '1'
+      MPLBACKEND: Agg
+      PYTHONHASHSEED: '0'
+      PIP_DISABLE_PIP_VERSION_CHECK: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Prepare hash-checked test wheelhouse and project wheel
+        run: python scripts/prepare_wheelhouse.py --group test --out wheelhouse
+      - name: Native offline installer (Ubuntu)
+        if: runner.os == 'Linux'
+        run: bash install.sh --offline
+      - name: Native offline installer (Windows)
+        if: runner.os == 'Windows'
+        shell: powershell
+        run: powershell -ExecutionPolicy Bypass -File .\install.ps1 -Offline
+      - name: Kernel-only offline installer (Ubuntu)
+        if: runner.os == 'Linux'
+        run: bash install.sh --offline --core --venv .core-venv
+      - name: Kernel-only offline installer (Windows)
+        if: runner.os == 'Windows'
+        shell: powershell
+        run: powershell -ExecutionPolicy Bypass -File .\install.ps1 -Offline -Core -Venv .core-venv
+      - name: Install pinned test dependencies and project wheel offline
+        shell: bash
+        run: |
+          set -euo pipefail
+          tag=$(python -c 'import platform,sys; print(platform.system().lower()+"-"+str(sys.version_info.major)+"."+str(sys.version_info.minor))')
+          python -m pip install --no-index --find-links wheelhouse --require-hashes -r "requirements-lock/test-$tag.txt"
+          python -m pip install --no-index --no-deps wheelhouse/aethergeometry-*.whl
+          python -m pip check
+      - name: Browser runtime (Ubuntu)
+        if: runner.os == 'Linux'
+        run: python -m playwright install --with-deps chromium
+      - name: Browser runtime (Windows)
+        if: runner.os == 'Windows'
+        run: python -m playwright install chromium
+      - name: FFmpeg (Ubuntu)
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y ffmpeg
+      - name: FFmpeg (Windows)
+        if: runner.os == 'Windows'
+        shell: powershell
+        run: |
+          if (-not (Get-Command ffmpeg -ErrorAction SilentlyContinue)) {
+            choco install ffmpeg -y --no-progress
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          }
+          ffmpeg -version
+          ffprobe -version
+      - name: Installed numerical, API and browser tests outside checkout
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/geometry-evidence" "$RUNNER_TEMP/geometry-test"
+          cp -r tests "$RUNNER_TEMP/geometry-test/"
+          export AETHER_EVIDENCE="$RUNNER_TEMP/geometry-evidence"
+          cd "$RUNNER_TEMP/geometry-test"
+          python -m pytest -q tests --junitxml="$AETHER_EVIDENCE/pytest.xml"
+      - name: Installed CLI and publication smoke
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/geometry-evidence/cli"
+          script="$PWD/scripts/installed_smoke.py"
+          cd "$RUNNER_TEMP/geometry-evidence/cli"
+          python "$script" > ../installed-smoke.json
+      - name: Actual wheel inventory
+        if: always()
+        run: python scripts/wheel_audit.py wheelhouse wheel-audit.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: qualification-${{ matrix.os }}-${{ matrix.python }}
+          path: |
+            ${{ runner.temp }}/geometry-evidence
+            wheel-audit.json
+            wheelhouse/aethergeometry-*.whl
+            wheelhouse/project-wheel.sha256
