@@ -4,8 +4,8 @@
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-0D9488.svg)](LICENSE)
 [![Python](https://img.shields.io/badge/Python-3.11%20%7C%203.12-3776AB.svg)](pyproject.toml)
-[![Scoped CI](https://github.com/SaridakisStamatisChristos/AetherGeometry/actions/workflows/scoped.yml/badge.svg?branch=implementation%2Fa-f)](https://github.com/SaridakisStamatisChristos/AetherGeometry/actions/workflows/scoped.yml)
-[![Qualification](https://github.com/SaridakisStamatisChristos/AetherGeometry/actions/workflows/qualification.yml/badge.svg?branch=qualification%2Fa-f)](https://github.com/SaridakisStamatisChristos/AetherGeometry/actions/workflows/qualification.yml)
+[![Scoped CI](https://github.com/SaridakisStamatisChristos/AetherGeometry/actions/workflows/scoped.yml/badge.svg?branch=main)](https://github.com/SaridakisStamatisChristos/AetherGeometry/actions/workflows/scoped.yml)
+[![Qualification](https://github.com/SaridakisStamatisChristos/AetherGeometry/actions/workflows/qualification.yml/badge.svg?branch=main)](https://github.com/SaridakisStamatisChristos/AetherGeometry/actions/workflows/qualification.yml)
 
 **Local-first • CPU-capable • Scientific reproducibility**
 
@@ -113,7 +113,7 @@ All clients call the same typed operation engine. The numerical kernel does not 
 
 ## Verification and roadmap
 
-Current version: **0.1.0 development candidate**. A–F implementation and qualification evidence are tracked separately; a green development workflow does not imply complete v1.0 acceptance.
+Current version: **v1.0.0rc1**. The A–F implementation candidate passed all four installed qualification lanes and the scoped suite, including a real Chromium session in an OS-isolated Linux network namespace. The release-candidate version change is qualified by the main-branch CI; full v1.0 acceptance remains separate. Two benchmark targets and additional adversarial and visual acceptance cases remain outstanding.
 
 - [Complete A–L master handoff](docs/Master-Implementation-Handoff.md)
 - [Acceptance ledger](docs/ACCEPTANCE.md) · [Failure and repair history](docs/FAILURES.md)

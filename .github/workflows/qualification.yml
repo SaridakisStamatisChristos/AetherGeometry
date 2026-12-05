@@ -1,7 +1,7 @@
 name: Integrated candidate qualification
 on:
   push:
-    branches: ['qualification/a-f']
+    branches: [main, 'qualification/a-f']
   workflow_dispatch:
 permissions:
   contents: read

@@ -1,7 +1,7 @@
 name: Scoped development verification
 on:
   push:
-    branches: ['implementation/**']
+    branches: [main, 'implementation/**']
   pull_request:
     branches: [main]
 permissions:
