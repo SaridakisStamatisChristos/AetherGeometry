@@ -1,0 +1,770 @@
+{
+  "candidate_commit": "ae20e57b51901e10b37f6ae709221f8bb859942e",
+  "tree_sha": "5c0719bbcde2590dbf372b2f97e88a6355e5cc08",
+  "qualification_run": 47540469382,
+  "scoped_run": 47540465000,
+  "scope": "pre-RC metadata change; exact candidate qualified",
+  "jobs": [
+    {
+      "id": 145737366331,
+      "name": "installed (windows-latest, 3.12)",
+      "conclusion": "success",
+      "steps": [
+        {
+          "name": "Set up job",
+          "conclusion": "success"
+        },
+        {
+          "name": "Run actions/checkout@v4",
+          "conclusion": "success"
+        },
+        {
+          "name": "Run actions/setup-python@v5",
+          "conclusion": "success"
+        },
+        {
+          "name": "Prepare hash-checked test wheelhouse and project wheel",
+          "conclusion": "success"
+        },
+        {
+          "name": "Native offline installer (Ubuntu)",
+          "conclusion": "skipped"
+        },
+        {
+          "name": "Native offline installer (Windows)",
+          "conclusion": "success"
+        },
+        {
+          "name": "Kernel-only offline installer (Ubuntu)",
+          "conclusion": "skipped"
+        },
+        {
+          "name": "Kernel-only offline installer (Windows)",
+          "conclusion": "success"
+        },
+        {
+          "name": "Install pinned test dependencies and project wheel offline",
+          "conclusion": "success"
+        },
+        {
+          "name": "Browser runtime (Ubuntu)",
+          "conclusion": "skipped"
+        },
+        {
+          "name": "Browser runtime (Windows)",
+          "conclusion": "success"
+        },
+        {
+          "name": "FFmpeg (Ubuntu)",
+          "conclusion": "skipped"
+        },
+        {
+          "name": "FFmpeg (Windows)",
+          "conclusion": "success"
+        },
+        {
+          "name": "Installed numerical, API and browser tests outside checkout",
+          "conclusion": "success"
+        },
+        {
+          "name": "Installed CLI and publication smoke",
+          "conclusion": "success"
+        },
+        {
+          "name": "Generate twelve actual publication scenes",
+          "conclusion": "success"
+        },
+        {
+          "name": "Medium workload benchmark (single representative lane)",
+          "conclusion": "skipped"
+        },
+        {
+          "name": "OS-isolated offline runtime (Ubuntu 3.12)",
+          "conclusion": "skipped"
+        },
+        {
+          "name": "Actual wheel inventory",
+          "conclusion": "success"
+        },
+        {
+          "name": "Run actions/upload-artifact@v4",
+          "conclusion": "success"
+        },
+        {
+          "name": "Post Run actions/setup-python@v5",
+          "conclusion": "success"
+        },
+        {
+          "name": "Post Run actions/checkout@v4",
+          "conclusion": "success"
+        },
+        {
+          "name": "Complete job",
+          "conclusion": "success"
+        }
+      ]
+    },
+    {
+      "id": 145737366564,
+      "name": "installed (ubuntu-22.04, 3.12)",
+      "conclusion": "success",
+      "steps": [
+        {
+          "name": "Set up job",
+          "conclusion": "success"
+        },
+        {
+          "name": "Run actions/checkout@v4",
+          "conclusion": "success"
+        },
+        {
+          "name": "Run actions/setup-python@v5",
+          "conclusion": "success"
+        },
+        {
+          "name": "Prepare hash-checked test wheelhouse and project wheel",
+          "conclusion": "success"
+        },
+        {
+          "name": "Native offline installer (Ubuntu)",
+          "conclusion": "success"
+        },
+        {
+          "name": "Native offline installer (Windows)",
+          "conclusion": "skipped"
+        },
+        {
+          "name": "Kernel-only offline installer (Ubuntu)",
+          "conclusion": "success"
+        },
+        {
+          "name": "Kernel-only offline installer (Windows)",
+          "conclusion": "skipped"
+        },
+        {
+          "name": "Install pinned test dependencies and project wheel offline",
+          "conclusion": "success"
+        },
+        {
+          "name": "Browser runtime (Ubuntu)",
+          "conclusion": "success"
+        },
+        {
+          "name": "Browser runtime (Windows)",
+          "conclusion": "skipped"
+        },
+        {
+          "name": "FFmpeg (Ubuntu)",
+          "conclusion": "success"
+        },
+        {
+          "name": "FFmpeg (Windows)",
+          "conclusion": "skipped"
+        },
+        {
+          "name": "Installed numerical, API and browser tests outside checkout",
+          "conclusion": "success"
+        },
+        {
+          "name": "Installed CLI and publication smoke",
+          "conclusion": "success"
+        },
+        {
+          "name": "Generate twelve actual publication scenes",
+          "conclusion": "success"
+        },
+        {
+          "name": "Medium workload benchmark (single representative lane)",
+          "conclusion": "success"
+        },
+        {
+          "name": "OS-isolated offline runtime (Ubuntu 3.12)",
+          "conclusion": "success"
+        },
+        {
+          "name": "Actual wheel inventory",
+          "conclusion": "success"
+        },
+        {
+          "name": "Run actions/upload-artifact@v4",
+          "conclusion": "success"
+        },
+        {
+          "name": "Post Run actions/setup-python@v5",
+          "conclusion": "success"
+        },
+        {
+          "name": "Post Run actions/checkout@v4",
+          "conclusion": "success"
+        },
+        {
+          "name": "Complete job",
+          "conclusion": "success"
+        }
+      ]
+    },
+    {
+      "id": 145737366604,
+      "name": "installed (windows-latest, 3.11)",
+      "conclusion": "success",
+      "steps": [
+        {
+          "name": "Set up job",
+          "conclusion": "success"
+        },
+        {
+          "name": "Run actions/checkout@v4",
+          "conclusion": "success"
+        },
+        {
+          "name": "Run actions/setup-python@v5",
+          "conclusion": "success"
+        },
+        {
+          "name": "Prepare hash-checked test wheelhouse and project wheel",
+          "conclusion": "success"
+        },
+        {
+          "name": "Native offline installer (Ubuntu)",
+          "conclusion": "skipped"
+        },
+        {
+          "name": "Native offline installer (Windows)",
+          "conclusion": "success"
+        },
+        {
+          "name": "Kernel-only offline installer (Ubuntu)",
+          "conclusion": "skipped"
+        },
+        {
+          "name": "Kernel-only offline installer (Windows)",
+          "conclusion": "success"
+        },
+        {
+          "name": "Install pinned test dependencies and project wheel offline",
+          "conclusion": "success"
+        },
+        {
+          "name": "Browser runtime (Ubuntu)",
+          "conclusion": "skipped"
+        },
+        {
+          "name": "Browser runtime (Windows)",
+          "conclusion": "success"
+        },
+        {
+          "name": "FFmpeg (Ubuntu)",
+          "conclusion": "skipped"
+        },
+        {
+          "name": "FFmpeg (Windows)",
+          "conclusion": "success"
+        },
+        {
+          "name": "Installed numerical, API and browser tests outside checkout",
+          "conclusion": "success"
+        },
+        {
+          "name": "Installed CLI and publication smoke",
+          "conclusion": "success"
+        },
+        {
+          "name": "Generate twelve actual publication scenes",
+          "conclusion": "success"
+        },
+        {
+          "name": "Medium workload benchmark (single representative lane)",
+          "conclusion": "skipped"
+        },
+        {
+          "name": "OS-isolated offline runtime (Ubuntu 3.12)",
+          "conclusion": "skipped"
+        },
+        {
+          "name": "Actual wheel inventory",
+          "conclusion": "success"
+        },
+        {
+          "name": "Run actions/upload-artifact@v4",
+          "conclusion": "success"
+        },
+        {
+          "name": "Post Run actions/setup-python@v5",
+          "conclusion": "success"
+        },
+        {
+          "name": "Post Run actions/checkout@v4",
+          "conclusion": "success"
+        },
+        {
+          "name": "Complete job",
+          "conclusion": "success"
+        }
+      ]
+    },
+    {
+      "id": 145737366659,
+      "name": "installed (ubuntu-22.04, 3.11)",
+      "conclusion": "success",
+      "steps": [
+        {
+          "name": "Set up job",
+          "conclusion": "success"
+        },
+        {
+          "name": "Run actions/checkout@v4",
+          "conclusion": "success"
+        },
+        {
+          "name": "Run actions/setup-python@v5",
+          "conclusion": "success"
+        },
+        {
+          "name": "Prepare hash-checked test wheelhouse and project wheel",
+          "conclusion": "success"
+        },
+        {
+          "name": "Native offline installer (Ubuntu)",
+          "conclusion": "success"
+        },
+        {
+          "name": "Native offline installer (Windows)",
+          "conclusion": "skipped"
+        },
+        {
+          "name": "Kernel-only offline installer (Ubuntu)",
+          "conclusion": "success"
+        },
+        {
+          "name": "Kernel-only offline installer (Windows)",
+          "conclusion": "skipped"
+        },
+        {
+          "name": "Install pinned test dependencies and project wheel offline",
+          "conclusion": "success"
+        },
+        {
+          "name": "Browser runtime (Ubuntu)",
+          "conclusion": "success"
+        },
+        {
+          "name": "Browser runtime (Windows)",
+          "conclusion": "skipped"
+        },
+        {
+          "name": "FFmpeg (Ubuntu)",
+          "conclusion": "success"
+        },
+        {
+          "name": "FFmpeg (Windows)",
+          "conclusion": "skipped"
+        },
+        {
+          "name": "Installed numerical, API and browser tests outside checkout",
+          "conclusion": "success"
+        },
+        {
+          "name": "Installed CLI and publication smoke",
+          "conclusion": "success"
+        },
+        {
+          "name": "Generate twelve actual publication scenes",
+          "conclusion": "success"
+        },
+        {
+          "name": "Medium workload benchmark (single representative lane)",
+          "conclusion": "skipped"
+        },
+        {
+          "name": "OS-isolated offline runtime (Ubuntu 3.12)",
+          "conclusion": "skipped"
+        },
+        {
+          "name": "Actual wheel inventory",
+          "conclusion": "success"
+        },
+        {
+          "name": "Run actions/upload-artifact@v4",
+          "conclusion": "success"
+        },
+        {
+          "name": "Post Run actions/setup-python@v5",
+          "conclusion": "success"
+        },
+        {
+          "name": "Post Run actions/checkout@v4",
+          "conclusion": "success"
+        },
+        {
+          "name": "Complete job",
+          "conclusion": "success"
+        }
+      ]
+    }
+  ],
+  "offline": {
+    "network_interfaces": [
+      "lo"
+    ],
+    "proc_interfaces": [
+      "lo"
+    ],
+    "host_network_namespace": "net:[4026531840]",
+    "isolated_network_namespace": "net:[4026532298]",
+    "browser": "real Chromium",
+    "result": "ok",
+    "scope": "isolated Linux network namespace"
+  },
+  "medium_benchmark": {
+    "cases": [
+      {
+        "input_sha256": "5fc7ca94e13919067f6e5c87588ea1dd3fd73ee669f18c16c52ddabcfd9e00d0",
+        "median": 0.07067610350000564,
+        "median_meets_target": true,
+        "p95": 0.08510769610001603,
+        "peak_sampled_rss_bytes": 90374144,
+        "range_seconds": [
+          0.069627985000011,
+          0.08731289500002504
+        ],
+        "rss_samples_interval_seconds": 0.01,
+        "sample_count": 20,
+        "samples_seconds": [
+          0.07316809700000704,
+          0.069627985000011,
+          0.07056501800002479,
+          0.07031306999999742,
+          0.07057729699999982,
+          0.06976527000000488,
+          0.08499163300001555,
+          0.07025417300002346,
+          0.07082575000003999,
+          0.07057813199998009,
+          0.07067867199998545,
+          0.07002432299998418,
+          0.07128456999998889,
+          0.07080706499999678,
+          0.07027774299996281,
+          0.08731289500002504,
+          0.07961037999996279,
+          0.07179540499998893,
+          0.07076195700000198,
+          0.07067353500002582
+        ],
+        "scope": "JSON decode + typed snapshot",
+        "seed": 42,
+        "target_seconds": 1,
+        "warmups": 1,
+        "workload": "project_load_10k"
+      },
+      {
+        "input_sha256": "66e73f4c9ca9f68c5096fd72b657751989e749bdf559a5e8c3c4da92a158d962",
+        "median": 0.0211543464999977,
+        "median_meets_target": true,
+        "p95": 0.021688501050007858,
+        "peak_sampled_rss_bytes": 89174016,
+        "range_seconds": [
+          0.020965750000016214,
+          0.023173276000022724
+        ],
+        "rss_samples_interval_seconds": 0.01,
+        "sample_count": 20,
+        "samples_seconds": [
+          0.02104992600004607,
+          0.020965750000016214,
+          0.023173276000022724,
+          0.02116510799999105,
+          0.02098809300002813,
+          0.02101741699999593,
+          0.0211560939999913,
+          0.021096784999997453,
+          0.021278809000023102,
+          0.02112486800001534,
+          0.021332859999972698,
+          0.021111658000052103,
+          0.0212479229999758,
+          0.021191718000011406,
+          0.02108838399999513,
+          0.021152599000004102,
+          0.021190146000037657,
+          0.02117605499995534,
+          0.021610355000007075,
+          0.020974813000009362
+        ],
+        "scope": "exact represented integer predicates; integer oracle",
+        "seed": 42,
+        "target_seconds": 1,
+        "warmups": 1,
+        "workload": "orientation_1k"
+      },
+      {
+        "input_sha256": "ee65307246eb5120f320a0401fafef8e1353e58b935ae6b1ec36762e55c5dbb5",
+        "median": 0.009571464499998683,
+        "median_meets_target": true,
+        "p95": 0.01070629004998126,
+        "peak_sampled_rss_bytes": 90697728,
+        "range_seconds": [
+          0.009354350000023715,
+          0.02653963699998485
+        ],
+        "rss_samples_interval_seconds": 0.01,
+        "sample_count": 20,
+        "samples_seconds": [
+          0.00976058800000601,
+          0.00957598100001178,
+          0.009472237000011319,
+          0.00940299300003744,
+          0.009433658000034484,
+          0.009505185000023175,
+          0.009629551000045922,
+          0.009566947999985587,
+          0.009609521000015775,
+          0.009597603999964122,
+          0.009494348999965041,
+          0.009428319999983614,
+          0.009354350000023715,
+          0.009386446999997133,
+          0.009532556999999997,
+          0.02653963699998485,
+          0.009775951999984045,
+          0.009872955999981059,
+          0.009596052000006239,
+          0.009696071000007578
+        ],
+        "scope": "GEOS same-backend comparison; sampled membership validation",
+        "seed": 42,
+        "target_seconds": 1,
+        "warmups": 1,
+        "workload": "overlay_1k"
+      },
+      {
+        "input_sha256": "adb4238f78a4c5fdd187bedef00a0e63920d66e95242a47b665c3489d2cd56e5",
+        "median": 3.3162602650000395,
+        "median_meets_target": false,
+        "p95": 3.3403324327999826,
+        "peak_sampled_rss_bytes": 91463680,
+        "range_seconds": [
+          3.3091067450000082,
+          3.342283932999976
+        ],
+        "rss_samples_interval_seconds": 0.01,
+        "sample_count": 5,
+        "samples_seconds": [
+          3.311562067000011,
+          3.342283932999976,
+          3.3162602650000395,
+          3.3325264320000088,
+          3.3091067450000082
+        ],
+        "scope": "exact containment; SciPy hull area comparator",
+        "seed": 42,
+        "target_seconds": 2,
+        "warmups": 1,
+        "workload": "hull_10k"
+      },
+      {
+        "input_sha256": "adb4238f78a4c5fdd187bedef00a0e63920d66e95242a47b665c3489d2cd56e5",
+        "median": 6.827433955999993,
+        "median_meets_target": false,
+        "p95": 6.910131949799995,
+        "peak_sampled_rss_bytes": 141979648,
+        "range_seconds": [
+          6.763386437000008,
+          6.922328440999991
+        ],
+        "rss_samples_interval_seconds": 0.01,
+        "sample_count": 5,
+        "samples_seconds": [
+          6.763386437000008,
+          6.827433955999993,
+          6.861345985000014,
+          6.790949973000011,
+          6.922328440999991
+        ],
+        "scope": "local edge predicates and hull area; not exhaustive",
+        "seed": 42,
+        "target_seconds": 3,
+        "warmups": 1,
+        "workload": "delaunay_10k"
+      },
+      {
+        "input_sha256": "c71117b4d6c727a086faa4c49025142c515f3af47e0478024675198419a11055",
+        "median": 2.0765714640000397,
+        "median_meets_target": true,
+        "p95": 2.0989497952000193,
+        "peak_sampled_rss_bytes": 122376192,
+        "range_seconds": [
+          2.058749345000024,
+          2.102222330000018
+        ],
+        "rss_samples_interval_seconds": 0.01,
+        "sample_count": 5,
+        "samples_seconds": [
+          2.085859656000025,
+          2.058749345000024,
+          2.0657208049999554,
+          2.102222330000018,
+          2.0765714640000397
+        ],
+        "scope": "full bounded partition validation",
+        "seed": 42,
+        "target_seconds": 5,
+        "warmups": 1,
+        "workload": "voronoi_100"
+      },
+      {
+        "input_sha256": "facde51409cc118ab706aee931d930b056a64610185fc7ccc86888b8588e47eb",
+        "median": 0.25041972899998655,
+        "median_meets_target": true,
+        "p95": 0.25198828919996,
+        "peak_sampled_rss_bytes": 153346048,
+        "range_seconds": [
+          0.249108643999989,
+          0.25221975399995245
+        ],
+        "rss_samples_interval_seconds": 0.01,
+        "sample_count": 5,
+        "samples_seconds": [
+          0.25041972899998655,
+          0.249108643999989,
+          0.2497849169999995,
+          0.25221975399995245,
+          0.2510624299999904
+        ],
+        "scope": "typed snapshot + index build",
+        "seed": 42,
+        "target_seconds": 3,
+        "warmups": 1,
+        "workload": "kdtree_build_100k"
+      },
+      {
+        "input_sha256": "56769135f460be081e5ebf5608a74c7b99efbd1793f5af452a9297704be62aea",
+        "median": 0.06837229999999295,
+        "median_meets_target": true,
+        "p95": 0.0888540204500373,
+        "peak_sampled_rss_bytes": 138928128,
+        "range_seconds": [
+          0.06356477200000654,
+          0.10088560799999868
+        ],
+        "rss_samples_interval_seconds": 0.01,
+        "sample_count": 20,
+        "samples_seconds": [
+          0.08145458900003177,
+          0.0639496140000233,
+          0.07565142800001468,
+          0.07240501699999413,
+          0.0675185989999818,
+          0.08004649500003325,
+          0.08822077900003933,
+          0.06922600100000409,
+          0.06521053699998447,
+          0.07141473800004405,
+          0.10088560799999868,
+          0.07006211299994902,
+          0.06660805000001346,
+          0.06356477200000654,
+          0.07303236199999219,
+          0.06383743999998615,
+          0.06549895900002412,
+          0.06617879699996365,
+          0.064089948000003,
+          0.06441055900000947
+        ],
+        "scope": "warm index; full brute force nearest oracle",
+        "seed": 42,
+        "target_seconds": 2,
+        "warmups": 1,
+        "workload": "kdtree_query_1k"
+      },
+      {
+        "input_sha256": "8fb6e2af923f7e554425274385ed672b1876ab658f9f3377164c920dc07ba6da",
+        "median": 2.3007715009999856,
+        "median_meets_target": true,
+        "p95": 2.465705733999971,
+        "peak_sampled_rss_bytes": 194453504,
+        "range_seconds": [
+          2.2396309450000444,
+          2.502268423999965
+        ],
+        "rss_samples_interval_seconds": 0.01,
+        "sample_count": 5,
+        "samples_seconds": [
+          2.3007715009999856,
+          2.3194549739999957,
+          2.240805234999982,
+          2.2396309450000444,
+          2.502268423999965
+        ],
+        "scope": "indexed open sheet; analytic area and Euler",
+        "seed": 42,
+        "target_seconds": 5,
+        "warmups": 1,
+        "workload": "mesh_topology_49928"
+      },
+      {
+        "input_sha256": "63832998abe6b3c8ab08f068138005f18ee736d2321626885ec73dec0893d8e5",
+        "median": 0.11718558900000176,
+        "median_meets_target": true,
+        "p95": 0.18789410100001191,
+        "peak_sampled_rss_bytes": 234274816,
+        "range_seconds": [
+          0.11283072200001243,
+          0.19853161200001068
+        ],
+        "rss_samples_interval_seconds": 0.01,
+        "sample_count": 20,
+        "samples_seconds": [
+          0.18733423200001198,
+          0.11760513400002992,
+          0.12360872300001802,
+          0.11832344800001238,
+          0.11848224600004187,
+          0.11715839300001107,
+          0.1258410670000103,
+          0.14915300000001253,
+          0.11640700800001014,
+          0.11701803300002211,
+          0.19853161200001068,
+          0.11344155700004421,
+          0.11387630800004445,
+          0.11863710699998364,
+          0.11552078100004337,
+          0.11721278499999244,
+          0.11283072200001243,
+          0.11582359400000541,
+          0.11433311199999707,
+          0.11522981500002061
+        ],
+        "scope": "warm CPU rendering plus disk write",
+        "seed": 42,
+        "target_seconds": 3,
+        "warmups": 1,
+        "workload": "figure_1600x900"
+      }
+    ],
+    "claim": "Observed host timings only; sampled RSS, not guaranteed maximum; targets are reference-machine goals; no comparative speedup claim.",
+    "logical_cpus": 4,
+    "memory_bytes": 16765366272,
+    "platform": "Linux-6.8.0-1073-azure-x86_64-with-glibc2.35",
+    "processor": "x86_64",
+    "python": "3.12.16",
+    "suite": "medium",
+    "thread_environment": {
+      "MKL_NUM_THREADS": "1",
+      "OMP_NUM_THREADS": "1",
+      "OPENBLAS_NUM_THREADS": "1"
+    },
+    "versions": {
+      "fastapi": "0.128.2",
+      "geos": "3.13.1",
+      "matplotlib": "3.10.8",
+      "numpy": "2.3.5",
+      "scipy": "1.17.0",
+      "shapely": "2.1.2",
+      "trimesh": "4.11.1",
+      "uvicorn": "0.48.0"
+    }
+  },
+  "full_v1_acceptance": false
+}

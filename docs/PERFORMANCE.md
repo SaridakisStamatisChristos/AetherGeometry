@@ -1,0 +1,5 @@
+# Performance evidence
+
+The `smoke` benchmark measures eight small SDK operations. The `medium` suite measures the handoff's 10k-point load, 1k exact orientation calls, two 1k-vertex polygon overlay, 10k hull and triangulation, 100-site clipped Voronoi, 100k-site KD-tree build, 1k warm queries, approximately 50k-triangle mesh topology and 1600×900 CPU figure. It retains raw samples, median, p95, sample count, dataset digest, seed, host metadata and sampled process-tree RSS.
+
+Short workloads use 20 samples by default; longer workloads use five. Correctness is checked before and after each measurement. The overlay comparator shares GEOS and is explicitly not independent certification. Hull/Delaunay area is compared against SciPy's hull; exact predicates and nearest queries use integer/brute-force references. No hard timing assertions on shared CI. Missed reference targets are recorded, not concealed. Video 180-frame full baseline, cold-start measurements and UI drag latency remain separate evidence obligations.

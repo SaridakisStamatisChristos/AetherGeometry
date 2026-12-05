@@ -1,0 +1,12 @@
+# AetherGeometry — implementation guidance
+
+Read AGENTS.md first; it is the shared engineering contract. Read the attached Master Implementation Handoff or its repository copy for active campaign, mathematical domains, schemas and measurable acceptance. Current user instructions take precedence. Do not re-read entire unrelated repositories or old conversation archives; inspect only evidence necessary to resolve the current task. Preserve token budget through scoped retrieval and concise checkpoints, not by skipping verification.
+
+- Before implementation: inspect HEAD/status, branch, manifests, active package ledger, tests and target instructions. Reconcile divergences; never assume a prior green run belongs to current revision.
+- Plan direct dependencies and files for active subcampaigns. Work forward in topological order; avoid parallel edits to the same module. Build complete numerical paths before adding UI. Do not create placeholder backends or mock success responses.
+- Use exact rational reference predicates on small cases; library-backed geometry must preserve source IDs, units, topology semantics and status. Handle degeneracy and unsupported domains explicitly. Use approved backends and original-coordinate validation; no automatic joggle or repair. Preserve independent oracle lineage.
+- Keep runtime offline and CPU-first, with native Windows/Ubuntu installation. No mandatory paid API, Blender or GPU. Optional extras report actual capability status.
+- Run focused tests after each package, then integrated matrix when release candidate ready. Verify actual wheel and documented commands. If tool, CI or backend is unavailable, state UNVERIFIED, not PASS. A numerical reference fixture in the handoff is not evidence that the implementation passes.
+- On failure save minimal reproducer, diagnose root cause, repair earliest affected contract, and rerun downstream tests. No test weakening, fabricated benchmarks or unsupported scientific claims.
+- Preserve repository license and unrelated branches. No edits to neighboring Aether repos; native integration requires inspection and actual compatibility evidence. Do not merge, tag, deploy or publish without authorization.
+- End with concise checkpoint: current revision, packages closed, tests actually executed and results, evidence paths, blockers, next package and unresolved assumptions. On resumed session validate checkpoint against current repository rather than blindly trusting it.
