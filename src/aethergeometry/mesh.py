@@ -34,7 +34,7 @@ def mesh_inspect(data):
                 for b in graph[a]:
                     if b in unseen: unseen.remove(b); stack.append(b)
             result.append(sorted(comp))
-        return result
+        return sorted(result)
     for i,segments in links.items():
         g=defaultdict(list)
         for a,b in segments: g[a].append(b); g[b].append(a)
@@ -42,8 +42,9 @@ def mesh_inspect(data):
         if len(components(g))!=1 or any(n>2 for n in degrees) or degrees.count(1) not in (0,2): bad_vertices.append(i)
     graph={i:set() for i in range(len(f))}
     for x in edges.values():
-        for i,*_ in x:
-            graph[i].update(j for j,*_ in x if i!=j)
+        first=x[0][0]
+        for i,*_ in x[1:]:
+            graph[first].add(i);graph[i].add(first)
     comps=components(graph)
     origin=v[0] if len(v) else np.zeros(3); w=v-origin
     n=np.cross(v[f[:,1]]-v[f[:,0]],v[f[:,2]]-v[f[:,0]])
@@ -111,10 +112,17 @@ def mesh_section(data,origin,normal,tolerance=0.0):
         poly=Polygon(ring[0])
         if poly.is_valid: area=poly.area
     keystr=lambda k:":".join(map(str,k))
+    residual=max((abs(float((p-o)@n)) for p in nodes.values()),default=0.)
+    scale=max(1.,float(np.max(np.abs(v-o),initial=0.)))
+    allowance=tolerance+64*np.finfo(float).eps*scale
+    if residual>allowance:raise DomainError("section plane residual exceeds declared tolerance plus rounding bound","numerical_failure")
+    basis_residual=max(abs(float(u@n)),abs(float(w@n)),abs(float(u@w)),abs(float(u@u)-1),abs(float(w@w)-1))
+    reconstruction=max((float(np.linalg.norm((p-o)-xy(p)[0]*u-xy(p)[1]*w)) for p in nodes.values()),default=0.)
+    if reconstruction>allowance*2:raise DomainError("section reconstruction residual","numerical_failure")
     return {"origin":o.tolist(),"normal":n.tolist(),"basis":[u.tolist(),w.tolist()],"plane_tolerance":tolerance,
             "nodes":{keystr(k):{"xyz":p.tolist(),"xy":xy(p)} for k,p in nodes.items()},
             "segments":[{"nodes":[keystr(a),keystr(b)],"face_ids":faces} for (a,b),faces in segs.items()],
             "isolated_points":[keystr(k) for k in sorted(points-set(graph))],"coplanar_faces":coplanar,"loops":ring,
             "open_or_branched_components":len(chains),"branch_nodes":[keystr(k) for k,v in graph.items() if len(v)>2],
             "area":area,"area_status":"single_simple_loop" if area is not None else "undefined",
-            "max_plane_residual":max((abs(float((p-o)@n)) for p in nodes.values()),default=0.)}
+            "max_plane_residual":residual,"plane_residual_allowance":allowance,"basis_orthogonality_residual":basis_residual,"max_reconstruction_residual":reconstruction,"open_or_branched_edges":[[[keystr(a),keystr(b)] for a,b in chain] for chain in chains]}

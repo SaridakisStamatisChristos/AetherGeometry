@@ -196,6 +196,9 @@ class Workspace:
         if set(state)!={"schema_version","current","undo","redo"} or state["schema_version"]!="1.0":
             raise ValueError("invalid workspace state")
         if len(state["undo"])+len(state["redo"])>self.HISTORY_CAP: raise ValueError("history cap")
+        hashes=[state["current"],*state["undo"],*state["redo"]]
+        if any(not isinstance(h,str) or len(h)!=64 or any(c not in "0123456789abcdef" for c in h) for h in hashes):raise ValueError("invalid revision hash")
+        if sum((self.revisions/(h+".json")).stat().st_size for h in hashes)>512*1024*1024:raise DomainError("workspace history exceeds memory budget","budget_exceeded")
         self.current=self._read_revision(state["current"])
         self.undo_stack=[self._read_revision(x) for x in state["undo"]]
         self.redo_stack=[self._read_revision(x) for x in state["redo"]]
@@ -218,7 +221,7 @@ class Workspace:
             raise Conflict("workspace changed in another process; reload current revision")
         if type(revision) is not int or revision!=self.current.revision: raise Conflict("stale revision")
     def _commit(self,after,undo,redo):
-        if len(undo)+len(redo)>self.HISTORY_CAP:
+        if len(undo)+len(redo)>self.HISTORY_CAP or sum(len(x._raw) for x in [after,*undo,*redo])>512*1024*1024:
             raise DomainError("undo history budget; export project to a fresh workspace","budget_exceeded")
         self._store(after)
         self._write_state(after,undo,redo)
@@ -282,6 +285,11 @@ def schema(kind="project"):
     result["$id"]="https://aethergeometry.local/schemas/"+kind+"-v1.json"
     if kind=="project":
         defs=result.setdefault("$defs",{})
+        for field,cls in (("scenes",Scene),("experiments",Experiment)):
+            sub=cls.model_json_schema(ref_template="#/$defs/{model}")
+            for key,value in sub.pop("$defs",{}).items():defs.setdefault(key,value)
+            defs[cls.__name__]=sub
+            result["properties"][field]["items"]={"$ref":"#/$defs/"+cls.__name__}
         for name,cls in DATA_TYPES.items():
             sub=cls.model_json_schema(ref_template="#/$defs/{model}")
             for key,value in sub.pop("$defs",{}).items(): defs.setdefault(key,value)
