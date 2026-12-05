@@ -1,0 +1,28 @@
+[build-system]
+requires = ["setuptools>=75", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "aethergeometry"
+version = "0.1.0"
+description = "Local computational geometry kernel and scientific workstation"
+requires-python = ">=3.11,<3.13"
+dependencies = ["numpy>=1.26,<3", "scipy>=1.12,<2", "shapely>=2.1,<3", "trimesh>=4.5,<5", "pydantic>=2.10,<3"]
+
+[project.optional-dependencies]
+render = ["matplotlib>=3.8,<4", "pillow>=10,<13"]
+studio = ["fastapi>=0.115,<1", "uvicorn>=0.32,<1", "matplotlib>=3.8,<4", "pillow>=10,<13"]
+test = ["pytest>=8,<10", "hypothesis>=6,<7", "httpx>=0.27,<1", "build>=1,<2"]
+
+[project.scripts]
+aethergeometry = "aethergeometry.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+aethergeometry = ["studio/*.html", "studio/*.css", "studio/*.js", "schemas/*.json"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra"
