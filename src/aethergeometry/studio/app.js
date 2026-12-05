@@ -20,7 +20,7 @@ function setPacket(p,reset=false){
   $("revision").textContent="Revision "+project.revision+" · "+project.space.unit;
   $("projectName").textContent=project.name;
   if(reset||!project.objects.some(o=>o.id===selected)){selected=project.objects[0]?.id||null;extent=project.scenes[0]?.extent||null;page=0;selectedSite=null;}
-  const exp=project.experiments[0];if(exp&&reset){$("operation").value=exp.request.op;$("inputs").value=exp.request.input_ids.join(", ");$("parameters").value=JSON.stringify(exp.request.parameters||{},null,2);}
+  if(reset){$("inputs").value="";$("parameters").value="{}";if(project.scenes[0]?.camera)angle=project.scenes[0].camera[1]*Math.PI/180;}const exp=project.experiments[0];if(exp&&reset){$("operation").value=exp.request.op;$("inputs").value=exp.request.input_ids.join(", ");$("parameters").value=JSON.stringify(exp.request.parameters||{},null,2);}
   $("unit").value=project.space.unit;showObjects();quickParams();draw();showTable();$("quality").textContent="No current run";$("diagnostics").textContent="Project hash: "+p.sha256;
 }
 function showObjects(){
@@ -70,6 +70,7 @@ function draw(){
   else if(o.kind==="collection"){for(const m of d.members)object(m,color,false);}
  }
  for(const o of project.objects)object(o,o.id===selected?"var(--blue)":"var(--orig)");
+ const truncated=project.objects.some(o=>(o.kind==="triangle_mesh"&&o.data.faces.length>25000)||(o.kind==="point_set"&&o.data.coordinates.length>25000));
  const liveNodes=drag&&drag.id?(previewNodes||{}):construction;
  for(const [id,n] of Object.entries(liveNodes))if(n.status==="ok")object({id,kind:n.kind,data:n.data},"var(--teal)",false);
  for(const a of project.scenes[0]?.annotations||[]){const [x,y]=xy(a.anchor);view.append(svg("text",{x:x+6,y:y-8,fill:"var(--ink)","font-size":12},a.text));}
@@ -89,6 +90,7 @@ function draw(){
  }
  view.append(svg("text",{x:12,y:585,fill:"var(--sub)","font-size":12},"Grid "+step.toPrecision(3)+" "+project.space.unit+" · equal projected scale"));
  if(drag?.id)$("traceLabel").textContent=previewNodes?"Computed construction preview":"Edit preview · derived nodes pending";
+ if(truncated)view.append(svg("text",{x:12,y:20,fill:"var(--bad)","font-size":12},"Preview capped at 25,000 items per large object; computations retain all input."));
  drawSection(out);
 }
 async function patch(edit){
@@ -164,18 +166,18 @@ $("view").addEventListener("pointerdown",e=>{
  selected=id;const index=e.target.getAttribute("data-index"),o=project.objects.find(x=>x.id===id);
  if(o.kind==="point_set")selectedSite=o.data.site_ids[Number(index)];
  drag={id,index,before:structuredClone(project.objects),transform:tr,revision:project.revision};
- previewNodes=null;$("view").setPointerCapture(e.pointerId);draw();
+ previewNodes=null;$("view").setPointerCapture(e.pointerId);showObjects();showTable();draw();
 });
 $("view").addEventListener("pointermove",e=>{
  if(!drag)return;const p=viewportPoint(e);
  if(drag.pan){const dx=(p.x-drag.start.x)/drag.scale,dy=(p.y-drag.start.y)/drag.scale;extent=drag.extent.map((x,i)=>x+(i%2?dy:-dx));draw();return;}
- const o=project.objects.find(o=>o.id===drag.id);setPoint(o,drag.index,drag.transform.inverse(p.x,p.y));previewNodes=null;draw();
+ drag.moved=true;const o=project.objects.find(o=>o.id===drag.id);setPoint(o,drag.index,drag.transform.inverse(p.x,p.y));previewNodes=null;draw();
  const seq=++previewSeq;clearTimeout(previewTimer);
  previewTimer=setTimeout(async()=>{if(!drag?.id)return;try{const r=await api("/projects/"+pid+"/preview","POST",{revision:drag.revision,objects:project.objects});if(drag?.id&&seq===previewSeq){previewNodes=r.constructions.nodes;draw();}}catch(e){if(drag?.id)status(e.message);}},80);
 });
 $("view").addEventListener("pointerup",safe(async()=>{
  if(!drag)return;if(drag.pan){drag=null;return;}
- const before=drag.before;drag=null;previewSeq++;clearTimeout(previewTimer);previewNodes=null;
+ if(!drag.moved){drag=null;draw();return;}const before=drag.before;drag=null;previewSeq++;clearTimeout(previewTimer);previewNodes=null;
  const next=structuredClone(project.objects);project.objects=before;await patch({objects:next});
 }));
 $("view").addEventListener("pointercancel",()=>{if(drag?.id)project.objects=drag.before;drag=null;previewSeq++;clearTimeout(previewTimer);previewNodes=null;draw();});
@@ -202,7 +204,7 @@ $("theme").onclick=safe(async()=>{const dark=document.body.classList.toggle("dar
 $("apply").onclick=safe(async()=>{if(!selected)throw Error("Select an object");await patch({objects:project.objects.map(o=>o.id===selected?{...o,data:JSON.parse($("data").value)}:o)});});
 const source={kind:"user",reference:"local construction",license:"user supplied"};
 function newId(){return "o-"+crypto.randomUUID();}
-$("addPoint").onclick=safe(async()=>{if(project.space.dimension!==2)throw Error("Select a 2D project");const id=newId();await patch({objects:[...project.objects,{id,kind:"point",data:{coordinates:[0,0]},source,attributes:{}}]});selected=id;showObjects();draw();});
+$("addPoint").onclick=safe(async()=>{if(project.space.dimension!==2)throw Error("Select a 2D project");const id=newId();await patch({objects:[...project.objects,{id,kind:"point",data:{coordinates:[0,0]},source,attributes:{}}]});selected=id;showObjects();showTable();draw();});
 $("addPolygon").onclick=safe(async()=>{if(project.space.dimension!==2)throw Error("Select a 2D project");const id=newId();await patch({objects:[...project.objects,{id,kind:"polygon",data:{exterior:[[0,0],[1,0],[1,1],[0,1]],holes:[]},source,attributes:{}}]});selected=id;showObjects();draw();});
 $("deleteObject").onclick=safe(async()=>{await patch({objects:project.objects.filter(o=>o.id!==selected)});});
 $("addConstruction").onclick=safe(async()=>{const op=$("operation").value==="triangle.centers"?"triangle.circumcenter":$("operation").value;await patch({constructions:[...project.constructions,{id:newId(),op,inputs:$("inputs").value.split(",").map(x=>x.trim()).filter(Boolean),branch_policy:"first",parameters:{}}]});});
