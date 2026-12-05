@@ -1,0 +1,67 @@
+"""Original synthetic editable gallery. Every template is an actual request."""
+import numpy as np
+from .project import Project
+from .contracts import OperationRequest
+
+SOURCE={"kind":"synthetic","reference":"AetherGeometry analytic example","license":"CC0-1.0"}
+def obj(i,kind,data): return {"id":i,"kind":kind,"data":data,"source":SOURCE,"attributes":{}}
+def pt(i,x,y): return obj(i,"point",{"coordinates":[x,y]})
+def poly(i,xy,holes=()): return obj(i,"polygon",{"exterior":xy,"holes":list(holes)})
+def cloud(i,xy): return obj(i,"point_set",{"coordinates":xy,"site_ids":["s"+str(j) for j in range(len(xy))]})
+def mesh(i,v,f): return obj(i,"triangle_mesh",{"vertices":v,"faces":f,"vertex_ids":["v"+str(j) for j in range(len(v))],"face_ids":["f"+str(j) for j in range(len(f))]})
+def cube(scale=1):
+    v=[[scale*x,scale*y,scale*z] for x,y,z in [(0,0,0),(1,0,0),(1,1,0),(0,1,0),(0,0,1),(1,0,1),(1,1,1),(0,1,1)]]
+    f=[[0,2,1],[0,3,2],[4,5,6],[4,6,7],[0,1,5],[0,5,4],[1,2,6],[1,6,5],[2,3,7],[2,7,6],[3,0,4],[3,4,7]]
+    return mesh("cube",v,f)
+GALLERY={
+"orientation":"EX01 · Exact orientation",
+"triangle-centers":"EX02 · Triangle centers",
+"circle-line":"EX03 · Line and circle",
+"polygon-hole":"EX04 · Polygon with hole",
+"hole-overlay":"EX05 · Polygon overlay",
+"hull":"EX06 · Convex hull trace",
+"delaunay":"EX07 · Delaunay",
+"voronoi":"EX08 · Clipped Voronoi",
+"nearest":"EX09 · Nearest neighbor",
+"repair":"EX10 · Explicit repair",
+"mesh-inspect":"EX11 · Mesh inspection",
+"mesh-section":"EX12 · Plane section"
+}
+def new_project(template="polygon-hole",project_id="demo",seed=42):
+    if template not in GALLERY: raise ValueError("unknown template")
+    dim=2; params={}; nodes=[]
+    if template in ("orientation","triangle-centers"):
+        objects=[pt("a",0,0),pt("b",3,0),pt("c",0,4)]
+        op="orient2d" if template=="orientation" else "triangle.centers"; ids=["a","b","c"]
+        if template=="triangle-centers":
+            nodes=[{"id":"circumcenter","op":"triangle.circumcenter","inputs":ids},{"id":"incenter","op":"triangle.incenter","inputs":ids}]
+    elif template=="circle-line":
+        objects=[obj("circle","circle",{"center":[0,0],"radius":1}),obj("line","line",{"point":[0,0],"direction":[1,0]})]
+        op="circle.line_intersection";ids=["circle","line"]
+    elif template in ("polygon-hole","hole-overlay"):
+        objects=[poly("p",[[0,0],[4,0],[4,4],[0,4]],[[[1,1],[1,3],[3,3],[3,1]]])]
+        op="polygon.measure";ids=["p"]
+        if template=="hole-overlay":
+            objects.append(poly("q",[[2,0],[5,0],[5,2],[2,2]]));op="polygon.overlay";ids=["p","q"];params={"operation":"intersection"}
+    elif template in ("hull","delaunay","voronoi","nearest"):
+        rng=np.random.Generator(np.random.PCG64(seed))
+        xy=rng.uniform(-.9,.9,(16,2)).tolist()
+        if template=="delaunay": xy=[[0,0],[1,0],[1,1],[0,1],[.5,.5]]
+        objects=[cloud("sites",xy)];ids=["sites"];op="point_set."+template
+        if template=="hull":params={"trace":True}
+        if template=="voronoi":params={"window":[-1,-1,1,1]}
+        if template=="nearest":params={"q":[0,0],"k":3}
+    elif template=="repair":
+        objects=[poly("p",[[0,0],[2,2],[0,2],[2,0]])];op="polygon.repair";ids=["p"]
+    else:
+        dim=3; objects=[cube()];ids=["cube"];op="mesh.inspect" if template=="mesh-inspect" else "mesh.section"
+        if template=="mesh-section":params={"origin":[0,0,.5],"normal":[0,0,1]}
+    request={"op":op,"input_ids":ids,"parameters":params,"seed":seed,"revision":0}
+    return Project({"project_id":project_id,"name":GALLERY[template],"space":{"dimension":dim,"unit":"m","scale_to_si":1},
+        "objects":objects,"constructions":nodes,"experiments":[{"id":template,"request":request,"source":"original synthetic","seed":seed}],
+        "scenes":[{"scene_id":"main","object_ids":[o["id"] for o in objects],"experiment_id":template,"theme":"light"}],"metadata":{"template":template}})
+def request_for(project,experiment=None):
+    rows=project.model.experiments
+    match=next((x for x in rows if experiment is None or x["id"]==experiment),None)
+    if match is None: raise ValueError("unknown experiment")
+    return OperationRequest.model_validate({**match["request"],"revision":project.revision})
