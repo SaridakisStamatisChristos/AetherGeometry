@@ -27,6 +27,13 @@ GALLERY={
 "mesh-inspect":"EX11 · Mesh inspection",
 "mesh-section":"EX12 · Plane section"
 }
+INVARIANTS={
+"orientation":["exact determinant sign on represented coordinates"],"triangle-centers":["equal circumradii","incenter equidistant from edges"],
+"circle-line":["intersection coordinates satisfy both original equations"],"polygon-hole":["baseline area 12 and centroid (2,2)"],"hole-overlay":["mixed-dimensional geometry retained"],
+"hull":["source vertices and exact containment"],"delaunay":["positive faces and empty open circumdisks"],"voronoi":["partition of explicit window"],
+"nearest":["stable distance and ID ordering"],"repair":["source retained; explicit topology changes"],"mesh-inspect":["cube area 6 and raw signed volume 1; solid unverified"],
+"mesh-section":["baseline midplane area 1; outside empty"]
+}
 def new_project(template="polygon-hole",project_id="demo",seed=42):
     if template not in GALLERY: raise ValueError("unknown template")
     dim=2; params={}; nodes=[]
@@ -58,7 +65,7 @@ def new_project(template="polygon-hole",project_id="demo",seed=42):
         if template=="mesh-section":params={"origin":[0,0,.5],"normal":[0,0,1]}
     request={"op":op,"input_ids":ids,"parameters":params,"seed":seed,"revision":0}
     return Project({"project_id":project_id,"name":GALLERY[template],"space":{"dimension":dim,"unit":"m","scale_to_si":1},
-        "objects":objects,"constructions":nodes,"experiments":[{"id":template,"request":request,"source":"original synthetic","seed":seed}],
+        "objects":objects,"constructions":nodes,"experiments":[{"id":template,"request":request,"source":"original synthetic","seed":seed,"expected_invariants":INVARIANTS[template]}],
         "scenes":[{"scene_id":"main","object_ids":[o["id"] for o in objects],"experiment_id":template,"theme":"light"}],"metadata":{"template":template}})
 def request_for(project,experiment=None):
     rows=project.model.experiments

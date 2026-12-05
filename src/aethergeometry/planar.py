@@ -1,5 +1,6 @@
 """GEOS double-precision topology; explicit source-preserving changes."""
 import math
+from shapely.ops import nearest_points
 import shapely
 from shapely.geometry import Polygon, Point, shape, mapping
 from shapely.geometry.polygon import orient
@@ -25,12 +26,16 @@ def polygon_measure(data):
     g=polygon(data)
     area=abs(ring_area(data["exterior"]))-sum(abs(ring_area(h)) for h in data.get("holes",[]))
     return {"area":g.area,"perimeter":g.length,"centroid":list(g.centroid.coords[0]) if not g.is_empty else None,
-            "shoelace_area":area,"area_residual":abs(area-g.area),"valid":g.is_valid}
+            "shoelace_area":area,"area_residual":abs(area-g.area),"valid":g.is_valid,"point_on_surface":list(g.representative_point().coords[0])}
 
 def polygon_relation(a,b,relation):
     a=polygon(a)
     b=polygon(b) if "exterior" in b else Point(b["coordinates"])
     if relation=="distance": return {"distance":None if a.is_empty or b.is_empty else a.distance(b)}
+    if relation=="nearest_points":
+        if a.is_empty or b.is_empty:return {"distance":None,"points":[],"tie_policy":"undefined for empty input"}
+        x,y=nearest_points(a,b)
+        return {"distance":a.distance(b),"points":[list(x.coords[0]),list(y.coords[0])],"tie_policy":"one GEOS minimizer; uniqueness not asserted"}
     if relation not in {"contains","covers","touches","intersects","within"}: raise DomainError("unknown relation","unsupported")
     return {"value":bool(getattr(a,relation)(b)),"de9im":a.relate(b)}
 

@@ -257,25 +257,60 @@ class Workspace:
             self._load_state();self._repair_mirror()
             return self.current
 
-def export_bundle(project,path,replace=False):
+def _source_hashes(project):
+    def visit(objects):
+        for o in objects:
+            if o["source"]["kind"]=="imported" and o["source"].get("sha256"):
+                yield o["source"]["sha256"]
+            if o["kind"]=="collection":yield from visit(o["data"]["members"])
+    return set(visit(project.to_dict()["objects"]))
+
+def export_bundle(project,path,replace=False,source_root=None):
+    """Include original imported bytes by content hash, never arbitrary paths."""
     import io
-    buf=io.BytesIO()
-    raw=project._raw
-    manifest={"schema_version":"1.0","files":{"project.geom.json":{"size":len(raw),"sha256":hashlib.sha256(raw).hexdigest()}}}
+    buf=io.BytesIO();files={"project.geom.json":project._raw}
+    for sha in sorted(_source_hashes(project)):
+        if source_root is None:raise ValueError("imported source bytes required for portable bundle")
+        p=Path(source_root)/"sources"/sha
+        if not p.is_file() or p.is_symlink():raise ValueError("missing source asset "+sha)
+        with p.open("rb") as f:raw=f.read(MAX_BYTES+1)
+        if len(raw)>MAX_BYTES or hashlib.sha256(raw).hexdigest()!=sha:raise ValueError("source asset integrity failure")
+        files["sources/"+sha]=raw
+        if sum(map(len,files.values()))>MAX_BYTES:raise DomainError("bundle expanded byte budget","budget_exceeded")
+    manifest={"schema_version":"1.0","files":{name:{"size":len(raw),"sha256":hashlib.sha256(raw).hexdigest()} for name,raw in files.items()}}
     with zipfile.ZipFile(buf,"w",compression=zipfile.ZIP_DEFLATED) as z:
-        z.writestr("manifest.json",canonical(manifest)); z.writestr("project.geom.json",raw)
+        for name,raw in [("manifest.json",canonical(manifest)),*sorted(files.items())]:
+            info=zipfile.ZipInfo(name,date_time=(1980,1,1,0,0,0));info.compress_type=zipfile.ZIP_DEFLATED
+            z.writestr(info,raw)
+    if len(buf.getvalue())>MAX_BYTES:raise DomainError("bundle compressed byte budget","budget_exceeded")
     atomic_write(path,buf.getvalue(),replace)
 
-def import_bundle(path):
-    if Path(path).stat().st_size>MAX_BYTES: raise DomainError("bundle too large","budget_exceeded")
+def import_bundle(path,source_root=None):
+    if Path(path).stat().st_size>MAX_BYTES:raise DomainError("bundle too large","budget_exceeded")
     with zipfile.ZipFile(path) as z:
-        entries=z.infolist()
-        if len(entries)!=2 or {e.filename for e in entries}!={"manifest.json","project.geom.json"}: raise ValueError("unsupported bundle entries")
+        entries=z.infolist();names={e.filename for e in entries}
+        if len(entries)!=len(names) or len(entries)>2048 or not {"manifest.json","project.geom.json"}<=names:raise ValueError("unsupported bundle entries")
+        if sum(e.file_size for e in entries)>MAX_BYTES:raise DomainError("bundle expanded byte budget","budget_exceeded")
         for e in entries:
-            if e.file_size>MAX_BYTES or (e.external_attr>>16)&0o170000==0o120000: raise ValueError("unsafe archive entry")
-        manifest=strict_json(z.read("manifest.json")); raw=z.read("project.geom.json")
-        if manifest!={"schema_version":"1.0","files":{"project.geom.json":{"size":len(raw),"sha256":hashlib.sha256(raw).hexdigest()}}}: raise ValueError("bundle integrity failure")
-        return Project(strict_json(raw))
+            n=e.filename
+            if n not in ("manifest.json","project.geom.json"):
+                sha=n.removeprefix("sources/")
+                if not n.startswith("sources/") or len(sha)!=64 or any(c not in "0123456789abcdef" for c in sha):raise ValueError("unsafe archive entry")
+            if e.flag_bits&1 or (e.external_attr>>16)&0o170000 not in (0,0o100000):raise ValueError("unsafe archive entry")
+        manifest=strict_json(z.read("manifest.json"))
+        files={n:z.read(n) for n in names-{"manifest.json"}}
+        expected={"schema_version":"1.0","files":{n:{"size":len(raw),"sha256":hashlib.sha256(raw).hexdigest()} for n,raw in files.items()}}
+        if manifest!=expected:raise ValueError("bundle integrity failure")
+        project=Project(strict_json(files.pop("project.geom.json")))
+        if set(files)!={"sources/"+sha for sha in _source_hashes(project)}:raise ValueError("bundle source inventory mismatch")
+        if files and source_root is None:raise ValueError("explicit source destination required")
+        for name,raw in files.items():
+            sha=name.split("/")[1]
+            if hashlib.sha256(raw).hexdigest()!=sha:raise ValueError("source hash mismatch")
+        if files:
+            from .interchange import preserve_source
+            for raw in files.values():preserve_source(raw,source_root)
+        return project
 
 def schema(kind="project"):
     models={"project":ProjectV1,"request":OperationRequest,"result":OperationResult,"scene":Scene,"experiment":Experiment}

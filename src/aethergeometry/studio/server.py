@@ -142,7 +142,7 @@ def create_app(root,allowed_hosts=("127.0.0.1:8000","localhost:8000")):
         raw=await bounded_body(request)
         if format=="bundle":
             with tempfile.TemporaryDirectory() as tmp:
-                path=Path(tmp)/"project.zip";path.write_bytes(raw);p=import_bundle(path)
+                path=Path(tmp)/"project.zip";path.write_bytes(raw);p=import_bundle(path,source_root=root)
             if p.model.space.unit!=unit:raise ValueError("bundle unit differs from explicit import unit")
         else:p=import_data(raw,format,unit,"browser upload")
         before=ws.snapshot()
@@ -199,7 +199,7 @@ def create_app(root,allowed_hosts=("127.0.0.1:8000","localhost:8000")):
                 with tempfile.TemporaryDirectory() as tmp:
                     dest=Path(tmp)
                     if fmt=="bundle":
-                        export_bundle(p,dest/"project.zip");return (dest/"project.zip").read_bytes(),"zip","application/zip",None
+                        export_bundle(p,dest/"project.zip",source_root=root);return (dest/"project.zip").read_bytes(),"zip","application/zip",None
                     fps=data.get("fps",30);count=data.get("frames",30)
                     if type(count) is not int or not 1<=count<=180: raise ValueError("studio export frame cap 180")
                     if fmt=="mp4":

@@ -23,7 +23,7 @@ def parser():
         q=sub.add_parser(command);q.add_argument("project");q.add_argument("--scene",default="main");q.add_argument("--out",required=True);q.add_argument("--width",type=int,default=1600 if command=="render" else 1920);q.add_argument("--height",type=int,default=900 if command=="render" else 1080)
         if command=="render": q.add_argument("--format",choices=("svg","png"),default="svg");q.add_argument("--replace",action="store_true")
         else: q.add_argument("--fps",type=int,default=30);q.add_argument("--frames",type=int,default=180)
-    q=sub.add_parser("import");q.add_argument("source");q.add_argument("--format",choices=("csv","json","obj","stl","wkt"),required=True);q.add_argument("--unit",required=True);q.add_argument("--out",required=True);q.add_argument("--replace",action="store_true")
+    q=sub.add_parser("import");q.add_argument("source");q.add_argument("--format",choices=("csv","json","obj","stl","wkt","bundle"),required=True);q.add_argument("--unit",required=True);q.add_argument("--out",required=True);q.add_argument("--replace",action="store_true")
     q=sub.add_parser("export");q.add_argument("source");q.add_argument("--format",choices=("json","npz","bundle","csv","obj","stl","wkt","neutral"),required=True);q.add_argument("--object");q.add_argument("--out",required=True);q.add_argument("--replace",action="store_true")
     q=sub.add_parser("recover");q.add_argument("workspace")
     q=sub.add_parser("serve");q.add_argument("--workspace",default="workspace");q.add_argument("--port",type=int,default=0)
@@ -63,13 +63,16 @@ def main(argv=None):
             emit(getattr(rr,a.command)(p,**kw))
         elif a.command=="import":
             raw=read_bytes(a.source)
-            p=import_data(raw,a.format,a.unit,Path(a.source).name);preserve_source(raw,Path(a.out).parent)
+            if a.format=="bundle":
+                p=import_bundle(a.source,source_root=Path(a.out).parent)
+                if p.model.space.unit!=a.unit:raise ValueError("bundle unit differs from explicit import unit")
+            else:p=import_data(raw,a.format,a.unit,Path(a.source).name);preserve_source(raw,Path(a.out).parent)
             p.save(a.out,a.replace);emit({"hash":p.sha256})
         elif a.command=="export":
             path=Path(a.source)
             if path.is_dir(): path=path/"result.json"
             if a.format=="json": atomic_write(a.out,read_bytes(path),a.replace)
-            elif a.format=="bundle": export_bundle(Project.load(path),a.out,a.replace)
+            elif a.format=="bundle": export_bundle(Project.load(path),a.out,a.replace,source_root=path.parent)
             elif a.format in ("csv","obj","stl","wkt"):emit(export_geometry(Project.load(path),a.out,a.format,a.object,a.replace));return 0
             elif a.format=="neutral":atomic_write(a.out,canonical(neutral_packet(Project.load(path))),a.replace)
             else:

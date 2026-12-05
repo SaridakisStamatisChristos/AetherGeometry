@@ -140,6 +140,7 @@ class GeometryEngine:
             if perf_counter()-start>request.wall_budget_seconds: raise DomainError("wall budget exceeded","budget_exceeded")
             validation={"coverage":"not_run","checks":[]}
             if isinstance(out,dict):
+                out["project_hash"]=project.sha256
                 out["input_ids"]=list(request.input_ids)
                 out["source_hashes"]=[digest(o.model_dump(mode="json")) for o in rows]
                 out["coordinate_space"]=model.space.model_dump(mode="json")

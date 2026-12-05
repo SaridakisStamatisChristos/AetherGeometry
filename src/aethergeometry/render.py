@@ -34,7 +34,7 @@ def _render_bytes(project,scene="main",format="svg",result=None,frame=None,frame
     if result is None and sc.get("experiment_id"):
         request=request_for_frame(project,sc,frame,frames) if frame is not None else request_for(project,sc["experiment_id"])
         result=GeometryEngine().run(project,request)
-    if result is not None and result.revision!=project.revision: raise ValueError("stale render result")
+    if result is not None and (result.revision!=project.revision or result.output.get("project_hash",project.sha256)!=project.sha256): raise ValueError("stale or foreign render result")
     import matplotlib
     from matplotlib.figure import Figure
     from matplotlib.backends.backend_agg import FigureCanvasAgg
