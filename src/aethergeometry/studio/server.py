@@ -139,6 +139,8 @@ def create_app(root,allowed_hosts=("127.0.0.1:8000","localhost:8000")):
     @app.post("/api/v1/projects/{pid}/imports")
     async def imports(pid:str,request:Request,format:str,unit:str,revision:int):
         project_id(pid)
+        before=ws.snapshot()
+        if revision!=before.revision:raise Conflict("stale revision")
         raw=await bounded_body(request)
         if format=="bundle":
             with tempfile.TemporaryDirectory() as tmp:

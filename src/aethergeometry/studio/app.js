@@ -74,7 +74,7 @@ function draw(){
  const liveNodes=drag&&drag.id?(previewNodes||{}):construction;
  for(const [id,n] of Object.entries(liveNodes))if(n.status==="ok")object({id,kind:n.kind,data:n.data},"var(--teal)",false);
  for(const a of project.scenes[0]?.annotations||[]){const [x,y]=xy(a.anchor);view.append(svg("text",{x:x+6,y:y-8,fill:"var(--ink)","font-size":12},a.text));}
- const out=result?.output, color="var(--teal)", frame=Number($("frame").value),max=Number($("frame").max)+1,ratio=(frame+1)/max;
+ const out=drag?.id?null:result?.output, color="var(--teal)", frame=Number($("frame").value),max=Number($("frame").max)+1,ratio=(frame+1)/max;
  $("traceLabel").textContent="Final result";
  function geom(g){if(!g)return;if(g.type==="Polygon"&&g.coordinates.length)polygon(g.coordinates,color);else if(g.type==="LineString")path(g.coordinates,color);else if(g.type==="Point"&&g.coordinates.length)dot(g.coordinates,color);else if(g.type==="GeometryCollection")g.geometries.forEach(geom);else if(g.type.startsWith("Multi"))g.coordinates.forEach(c=>geom({type:g.type.slice(5),coordinates:c}));}
  if(result?.status==="ok"&&out){
@@ -178,7 +178,7 @@ $("view").addEventListener("pointermove",e=>{
 $("view").addEventListener("pointerup",safe(async()=>{
  if(!drag)return;if(drag.pan){drag=null;return;}
  if(!drag.moved){drag=null;draw();return;}const before=drag.before;drag=null;previewSeq++;clearTimeout(previewTimer);previewNodes=null;
- const next=structuredClone(project.objects);project.objects=before;await patch({objects:next});
+ const next=structuredClone(project.objects);project.objects=before;try{await patch({objects:next});}catch(e){showObjects();draw();throw e;}
 }));
 $("view").addEventListener("pointercancel",()=>{if(drag?.id)project.objects=drag.before;drag=null;previewSeq++;clearTimeout(previewTimer);previewNodes=null;draw();});
 $("view").addEventListener("keydown",safe(async e=>{
@@ -210,7 +210,7 @@ $("deleteObject").onclick=safe(async()=>{await patch({objects:project.objects.fi
 $("addConstruction").onclick=safe(async()=>{const op=$("operation").value==="triangle.centers"?"triangle.circumcenter":$("operation").value;await patch({constructions:[...project.constructions,{id:newId(),op,inputs:$("inputs").value.split(",").map(x=>x.trim()).filter(Boolean),branch_policy:"first",parameters:{}}]});});
 $("operation").onchange=()=>{const op=capabilities.operations.find(x=>x.op===$("operation").value);$("inputs").value=op.inputs.map(k=>project.objects.find(o=>k.includes(o.kind))?.id||"").join(", ");$("parameters").value="{}";quickParams();};
 $("run").onclick=safe(run);$("cancel").onclick=safe(async()=>{if(job){const r=await api("/runs/"+job+"/cancel","POST",{});job=null;$("quality").textContent=r.state;$("cancel").disabled=true;}});
-$("import").onclick=safe(async()=>{const f=$("importFile").files[0];if(!f)throw Error("Select a file");const q=new URLSearchParams({format:$("importFormat").value,unit:$("unit").value,revision:project.revision});setPacket(await api("/projects/"+pid+"/imports?"+q,"POST",f,true));});
+$("import").onclick=safe(async()=>{const f=$("importFile").files[0];if(!f)throw Error("Select a file");const q=new URLSearchParams({format:$("importFormat").value,unit:$("unit").value,revision:project.revision});setPacket(await api("/projects/"+pid+"/imports?"+q,"POST",f,true),["json","bundle"].includes($("importFormat").value));});
 $("parameters").onchange=quickParams;$("frameCount").onchange=()=>{$("frame").max=Math.max(0,Number($("frameCount").value)-1);$("frame").value=$("frame").max;draw();};$("frame").oninput=draw;$("step").onclick=()=>{$("frame").value=(Number($("frame").value)+1)%(Number($("frame").max)+1);draw();};
 $("play").onclick=()=>{if(playing){clearInterval(playing);playing=null;$("play").textContent="Play";}else{$("frame").value=0;playing=setInterval(()=>{$("step").click();},1000/Number($("fps").value));$("play").textContent="Pause";}};
 $("export").onclick=safe(async()=>{status("Rendering publication…");$("download").hidden=true;const x=await api("/projects/"+pid+"/renders","POST",{format:$("format").value,revision:project.revision,scene:"main",job_id:lastJob,frames:Number($("frameCount").value),fps:Number($("fps").value)});const a=$("download");a.href=x.url+"?download=true";a.hidden=false;a.textContent="Download "+$("format").value.toUpperCase()+" · "+x.size+" bytes";status("SHA-256: "+x.sha256);});

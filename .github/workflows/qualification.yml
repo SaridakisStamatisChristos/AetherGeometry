@@ -93,6 +93,11 @@ jobs:
         if: runner.os == 'Linux' && matrix.python == '3.12'
         shell: bash
         run: python -m aethergeometry benchmark --suite medium --out "$RUNNER_TEMP/geometry-evidence/medium-benchmark.json"
+      - name: OS-isolated offline runtime (Ubuntu 3.12)
+        if: runner.os == 'Linux' && matrix.python == '3.12'
+        shell: bash
+        run: |
+          sudo unshare --net -- bash -c 'ip link set lo up; exec runuser -u "$1" -- env HOME="$2" PATH="$3" OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 "$4" "$5"' bash "$USER" "$HOME" "$PATH" "$(command -v python)" "$PWD/scripts/offline_check.py" > "$RUNNER_TEMP/geometry-evidence/os-offline.json"
       - name: Actual wheel inventory
         if: always()
         run: python scripts/wheel_audit.py wheelhouse wheel-audit.json

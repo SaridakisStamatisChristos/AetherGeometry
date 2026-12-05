@@ -243,6 +243,7 @@ class Workspace:
             self._check_current(revision)
             before=self.current;data=project.to_dict()
             data["project_id"]=before.project_id;data["revision"]=before.revision+1
+            for exp in data["experiments"]:exp["request"]["revision"]=data["revision"]
             return self._commit(Project(data),[*self.undo_stack,before],[])
     def history(self,revision,redo=False):
         with self.lock,file_lock(self.lock_path):

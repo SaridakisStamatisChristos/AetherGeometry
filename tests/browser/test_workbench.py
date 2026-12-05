@@ -96,6 +96,40 @@ def test_live_workbench(server,tmp_path):
         page.screenshot(path=str(evidence/"mesh-section-1024.png"),full_page=True)
         rev=page.locator("#revision").inner_text();page.reload();expect(page.locator("#revision")).to_have_text(rev)
         assert run()["output"]["area"]==1
+        # Reopen a blank workspace, upload original point data and compute using stable IDs.
+        page.once("dialog",lambda d:d.accept("2"))
+        old=page.locator("#revision").inner_text();page.locator("#blank").click()
+        expect(page.locator("#revision")).not_to_have_text(old)
+        page.locator("#importFile").set_input_files({"name":"sites.csv","mimeType":"text/csv","buffer":b"id,x,y\na,0,0\nb,1,0\nc,1,1\nd,0,1\ne,.5,.5\n"})
+        page.locator("#importFormat").select_option("csv")
+        old=page.locator("#revision").inner_text();page.locator("#import").click()
+        expect(page.locator("#revision")).not_to_have_text(old)
+        for op,params in (("point_set.hull",{"trace":True}),("point_set.delaunay",{}),("point_set.voronoi",{"window":[-1,-1,2,2]}),("point_set.nearest",{"q":[0,0],"k":2})):
+            page.locator("#operation").select_option(op);page.locator("#parameters").fill(json.dumps(params))
+            out=run();assert out["output"]
+        assert out["output"]["neighbors"][0]["site_id"]=="a"
+        page.locator("#operation").select_option("point_set.voronoi");page.locator("#parameters").fill('{"window":[-1,-1,2,2]}')
+        run()
+        page.locator("#dataTable button").filter(has_text="e").click()
+        assert page.locator("#view circle").count()>=5
+        page.locator("#saveRequest").click()
+        expect(page.locator("#quality")).to_have_text("No current run")
+        run()
+        page.locator("#frameCount").fill("3");page.locator("#frameCount").dispatch_event("change")
+        export("frames","browser-frames.zip")
+        import zipfile
+        with zipfile.ZipFile(evidence/"browser-frames.zip") as z:
+            m=json.loads(z.read("manifest.json"));assert m["frames"]==3
+            assert m["semantics"]=="presentation-only result reveal"
+            assert all(x["input_hash"]==m["input_hash"] for x in m["artifacts"])
+        export("bundle","browser-project.zip")
+        page.locator("#importFormat").select_option("bundle")
+        page.locator("#importFile").set_input_files(str(evidence/"browser-project.zip"))
+        old=page.locator("#revision").inner_text();page.locator("#import").click()
+        expect(page.locator("#revision")).not_to_have_text(old)
+        assert abs(run()["output"]["area"]-9)<1e-8
+        page.locator("#theme").click();expect(page.locator("body")).to_have_class("dark")
+        page.screenshot(path=str(evidence/"voronoi-dark-1024.png"),full_page=True)
         assert not blocked,blocked
         assert not errors,errors
         context.close();browser.close()
