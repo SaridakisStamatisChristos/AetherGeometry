@@ -84,3 +84,28 @@ def frozen_sweep(project,experiment,parameter,values):
         rows.append({"item_id":digest({"project":project.sha256,"experiment":experiment,"parameter":parameter,"index":i,"value":value}),
                      "index":i,"value":value,"result":outcome.model_dump(mode="json")})
     return {"schema_version":"1.0","project_hash":project.sha256,"revision":project.revision,"experiment":experiment,"parameter":parameter,"runs":rows}
+
+def request_for_frame(project,scene,frame,frames):
+    from .contracts import Scene
+    sc=Scene.model_validate(scene)
+    req=request_for(project,sc.experiment_id)
+    if sc.timeline is None or not sc.timeline.parameter_tracks:return req
+    if frames!=sc.timeline.frames:raise ValueError("frame count must match the saved parameter timeline")
+    parameters=dict(req.parameters)
+    for track in sc.timeline.parameter_tracks:
+        keys=track.keyframes
+        before=next((k for k in reversed(keys) if k.frame<=frame),keys[0])
+        after=next((k for k in keys if k.frame>=frame),keys[-1])
+        if track.interpolation=="step" or after.frame==before.frame: value=before.value
+        else:value=before.value+(after.value-before.value)*(frame-before.frame)/(after.frame-before.frame)
+        parameters[track.parameter]=value
+    return OperationRequest.model_validate({**req.model_dump(mode="json"),"parameters":parameters})
+
+def generate_cloud(count,seed,window=(-1.,-1.,1.,1.),object_id="sites"):
+    if type(count) is not int or not 1<=count<=100000 or type(seed) is not int or not 0<=seed<=2**64-1:raise ValueError("invalid point count or seed")
+    if len(window)!=4 or not (window[0]<window[2] and window[1]<window[3]):raise ValueError("invalid generator window")
+    rng=np.random.Generator(np.random.PCG64(seed))
+    o=cloud(object_id,rng.uniform(window[:2],window[2:],(count,2)).tolist())
+    o["source"]={**SOURCE,"reference":"PCG64 synthetic point cloud"}
+    o["attributes"]={"generator":"PCG64 uniform","seed":seed,"window":list(window)}
+    return o

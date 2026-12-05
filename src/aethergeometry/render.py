@@ -8,21 +8,32 @@ import shutil
 import subprocess
 import json
 import os
+import re
+import threading
 import numpy as np
 from .contracts import canonical, DomainError
 from .project import atomic_write
 from .operations import GeometryEngine
-from .experiments import request_for
+from .experiments import request_for, request_for_frame
 from .constructions import evaluate
 
+_RENDER_LOCK=threading.RLock()
+
 def render_bytes(project,scene="main",format="svg",result=None,frame=None,frames=None,width=1600,height=900):
+    with _RENDER_LOCK:
+        return _render_bytes(project,scene,format,result,frame,frames,width,height)
+
+def _render_bytes(project,scene="main",format="svg",result=None,frame=None,frames=None,width=1600,height=900):
     if format not in ("svg","png"): raise ValueError("supported figure formats: svg/png")
     if type(width) is not int or type(height) is not int or min(width,height)<128 or width*height>16_000_000: raise ValueError("render dimension budget")
     model=project.model
     sc=next((x for x in model.scenes if x["scene_id"]==scene),None)
     if sc is None: raise ValueError("unknown scene")
+    if frame is not None and (type(frame) is not int or type(frames) is not int or not 0<=frame<frames<=600):
+        raise ValueError("frame outside integer timeline")
     if result is None and sc.get("experiment_id"):
-        result=GeometryEngine().run(project,request_for(project,sc["experiment_id"]))
+        request=request_for_frame(project,sc,frame,frames) if frame is not None else request_for(project,sc["experiment_id"])
+        result=GeometryEngine().run(project,request)
     if result is not None and result.revision!=project.revision: raise ValueError("stale render result")
     import matplotlib
     from matplotlib.figure import Figure
@@ -89,14 +100,21 @@ def render_bytes(project,scene="main",format="svg",result=None,frame=None,frames
             if g.is_valid: polygon(g,color)
             else:
                 for ring in [data["exterior"],*data.get("holes",[])]: line(ring,invalid,closed=True,style="--")
+        elif kind=="collection":
+            for member in data["members"]:draw(member["kind"],member["data"],color)
+        elif kind=="section":
+            for a,b in data["segments"]:line([data["vertices"][a],data["vertices"][b]],color)
         elif kind=="triangle_mesh":
             v=np.asarray(data["vertices"],dtype=float);f=np.asarray(data["faces"],dtype=int)
             if len(f):
                 ax.add_collection3d(Poly3DCollection(v[f],facecolor=color,edgecolor=color,alpha=.12,linewidth=.7))
             add_points(v,color)
     selected=set(sc.get("object_ids",[o.id for o in model.objects]))
-    for o in model.objects:
-        if o.id in selected: draw(o.kind,o.data)
+    ordered={o.id:o for o in model.objects}
+    order=list(sc.get("layer_order",[]))
+    order.extend(i for i in ordered if i not in order)
+    for i in order:
+        if i in ordered and i in selected:draw(ordered[i].kind,ordered[i].data)
     for i,state in evaluate(project)["nodes"].items():
         if state["status"]=="ok":
             draw(state["kind"],state["data"],derived)
@@ -154,24 +172,40 @@ def render_bytes(project,scene="main",format="svg",result=None,frame=None,frames
         else:
             mn=xy.min(axis=0);mx=xy.max(axis=0); pad=max(float(max(mx-mn))*.12,.1)
             ax.set_xlim(mn[0]-pad,mx[0]+pad);ax.set_ylim(mn[1]-pad,mx[1]+pad)
-    if model.space.dimension==2 and "extent" in sc:
+    if model.space.dimension==2 and sc.get("extent"):
         x0,y0,x1,y1=sc["extent"];ax.set_xlim(x0,x1);ax.set_ylim(y0,y1)
+    if model.space.dimension==3 and sc.get("camera"):
+        ax.view_init(elev=sc["camera"][0],azim=sc["camera"][1])
+    for annotation in sc.get("annotations",[]):
+        a=annotation["anchor"]
+        if len(a)==2:ax.annotate(annotation["text"],a,color=fg,fontsize=10)
+        else:ax.text(*a,annotation["text"],color=fg,fontsize=10)
+    if result and result.status=="ok" and result.output.get("loops") and model.space.dimension==3:
+        inset=fig.add_axes([.73,.19,.20,.25],facecolor=bg)
+        inset.set_aspect("equal",adjustable="box");inset.tick_params(colors=fg,labelsize=7)
+        for ring in result.output["loops"]:
+            xy=np.asarray(ring+[ring[0]])
+            inset.plot(xy[:,0],xy[:,1],color=derived)
+        inset.set_title("In-plane section ["+model.space.unit+"]",color=fg,fontsize=9)
+        inset.grid(True,color=grid,alpha=.5)
     fig.suptitle(model.name,color=fg,fontsize=19,fontweight="semibold",x=.06,ha="left")
     fig.text(.06,.91,status+" | revision "+str(project.revision),color=derived if result and result.status=="ok" else fg,fontsize=10)
     fig.text(.06,.035,label or "Original geometry: graphite · computed geometry: teal · units: "+model.space.unit,color=fg,fontsize=9)
     if result and result.diagnostics: fig.text(.06,.065,"; ".join(result.diagnostics)[:180],color=invalid,fontsize=8)
     fig.subplots_adjust(left=.10,right=.95,top=.86,bottom=.15)
     buf=io.BytesIO()
-    with matplotlib.rc_context({"svg.hashsalt":"aethergeometry-v1","text.usetex":False,"svg.fonttype":"none","font.family":"DejaVu Sans"}):
+    with matplotlib.rc_context({"svg.hashsalt":"aethergeometry-v1","text.usetex":False,"text.parse_math":False,"svg.fonttype":"none","font.family":"DejaVu Sans"}):
         fig.savefig(buf,format=format,dpi=100,facecolor=bg,metadata={"Date":None,"Creator":"AetherGeometry"} if format=="svg" else {"Software":"AetherGeometry"})
-    return buf.getvalue(),result
+    raw=buf.getvalue()
+    if format=="svg":raw=re.sub(rb"<!DOCTYPE[^>]*>\s*",b"",raw,count=1)
+    return raw,result
 
 def render(project,scene="main",format="svg",out=None,replace=False,**kw):
     raw,result=render_bytes(project,scene,format,**kw)
     if out is not None: atomic_write(out,raw,replace)
     return {"sha256":hashlib.sha256(raw).hexdigest(),"size":len(raw),"input_hash":result.input_hash if result else None,"revision":project.revision,"format":format} if out is not None else raw
 
-def animate(project,out,scene="main",fps=30,frames=180,width=1920,height=1080):
+def animate(project,out,scene="main",fps=30,frames=180,width=1920,height=1080,result=None):
     if type(fps) is not int or fps not in (24,30,60) or type(frames) is not int or not 1<=frames<=600:
         raise ValueError("fps must be 24, 30 or 60; frame count 1–600")
     out=Path(out)
@@ -180,16 +214,26 @@ def animate(project,out,scene="main",fps=30,frames=180,width=1920,height=1080):
     stage=Path(tempfile.mkdtemp(prefix=".frames-",dir=out.parent))
     try:
         sc=next(x for x in project.model.scenes if x["scene_id"]==scene)
-        result=GeometryEngine().run(project,request_for(project,sc["experiment_id"])) if sc.get("experiment_id") else None
+        timeline=sc.get("timeline") or {}
+        tracks=timeline.get("parameter_tracks",[])
+        if tracks and result is not None:raise ValueError("frozen run and parameter recomputation cannot be combined")
+        if tracks and (frames!=timeline["frames"] or fps!=timeline["fps"]):raise ValueError("export must match saved timeline frames and fps")
+        if result is None and not tracks and sc.get("experiment_id"):
+            result=GeometryEngine().run(project,request_for(project,sc["experiment_id"]))
         artifacts=[]
         for i in range(frames):
-            raw,_=render_bytes(project,scene,"png",result=result,frame=i,frames=frames,width=width,height=height)
+            raw,actual=render_bytes(project,scene,"png",result=result,frame=i,frames=frames,width=width,height=height)
             name="frame_%06d.png"%i
             atomic_write(stage/name,raw)
-            artifacts.append({"path":name,"size":len(raw),"sha256":hashlib.sha256(raw).hexdigest(),"frame":i,"timestamp":i/fps})
+            trace=actual.output.get("trace",[]) if actual else []
+            event=min(len(trace)-1,max(0,int((i+1)*len(trace)/frames)-1)) if trace else None
+            artifacts.append({"path":name,"size":len(raw),"sha256":hashlib.sha256(raw).hexdigest(),"frame":i,"timestamp":i/fps,
+                              "input_hash":actual.input_hash if actual else None,"status":actual.status if actual else "input_only","event_index":event})
         manifest={"schema_version":"1.0","scene":scene,"revision":project.revision,"project_hash":project.sha256,
                   "input_hash":result.input_hash if result else None,"fps":fps,"frames":frames,"width":width,"height":height,
-                  "semantics":"actual monotone-chain trace" if result and result.output.get("trace") else "presentation-only result reveal",
+                  "semantics":"parameter recomputation" if tracks else "actual monotone-chain trace" if result and result.output.get("trace") else "presentation-only result reveal",
+                  "scene_snapshot":sc,"renderer":__import__("importlib.metadata",fromlist=["version"]).version("matplotlib"),
+                  "decimated_event_count":max(0,len(result.output.get("trace",[]))-len({a["event_index"] for a in artifacts if a["event_index"] is not None})) if result else 0,
                   "artifacts":artifacts}
         atomic_write(stage/"manifest.json",canonical(manifest))
         os.rename(stage,out)
@@ -197,12 +241,12 @@ def animate(project,out,scene="main",fps=30,frames=180,width=1920,height=1080):
     finally:
         if stage.exists(): shutil.rmtree(stage)
 
-def video(project,out,scene="main",fps=30,frames=180,width=1920,height=1080):
+def video(project,out,scene="main",fps=30,frames=180,width=1920,height=1080,result=None):
     out=Path(out);out.parent.mkdir(parents=True,exist_ok=True)
-    if out.exists(): raise FileExistsError(out)
+    if out.exists() or out.with_suffix(".manifest.json").exists(): raise FileExistsError(out)
     ffmpeg=shutil.which("ffmpeg");ffprobe=shutil.which("ffprobe")
     frames_dir=out.with_suffix(".frames")
-    manifest=animate(project,frames_dir,scene,fps,frames,width,height)
+    manifest=animate(project,frames_dir,scene,fps,frames,width,height,result=result)
     if not ffmpeg or not ffprobe: raise DomainError("ffmpeg/ffprobe unavailable; numbered frames retained","unsupported")
     with tempfile.TemporaryDirectory(prefix=".video-",dir=out.parent) as tmp:
         target=Path(tmp)/"video.mp4"
@@ -213,7 +257,11 @@ def video(project,out,scene="main",fps=30,frames=180,width=1920,height=1080):
         if (int(stream["nb_read_frames"]),stream["width"],stream["height"])!=(frames,width,height) or abs(float(stream["duration"])-frames/fps)>1/fps:
             raise DomainError("ffprobe verification failure","numerical_failure")
         raw=target.read_bytes()
-        manifest.update(video={"sha256":hashlib.sha256(raw).hexdigest(),"probe":stream})
-        atomic_write(out,raw)
-        atomic_write(out.with_suffix(".manifest.json"),canonical(manifest))
+        manifest.update(video={"sha256":hashlib.sha256(raw).hexdigest(),"probe":stream,"encoder":subprocess.check_output([ffmpeg,"-version"],text=True,timeout=10).splitlines()[0]})
+        side=out.with_suffix(".manifest.json")
+        atomic_write(side,canonical(manifest))
+        try:atomic_write(out,raw)
+        except BaseException:
+            side.unlink(missing_ok=True)
+            raise
         return manifest

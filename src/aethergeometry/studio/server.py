@@ -12,10 +12,10 @@ import json
 from fastapi import FastAPI, Request, HTTPException
 from fastapi.responses import Response, JSONResponse, FileResponse
 from pydantic import ValidationError
-from ..project import Project, Workspace, Conflict, MAX_BYTES, strict_json, export_bundle
-from ..contracts import OperationRequest, DomainError, canonical
+from ..project import Project, Workspace, Conflict, MAX_BYTES, strict_json, export_bundle, import_bundle
+from ..contracts import OperationRequest, OperationResult, DomainError, canonical
 from ..operations import capabilities, GeometryEngine
-from ..experiments import new_project, GALLERY, request_for
+from ..experiments import new_project, blank_project, generate_cloud, GALLERY, request_for
 from ..constructions import evaluate
 from ..interchange import import_data, exact_weld, preserve_source
 from ..jobs import Jobs
@@ -30,6 +30,8 @@ def create_app(root,allowed_hosts=("127.0.0.1:8000","localhost:8000")):
     token=secrets.token_urlsafe(32)
     artifacts={}
     render_lock=threading.Lock()
+    construction_lock=threading.Lock()
+    construction_cache={}
     asset_root=Path(root)/"artifacts"
     asset_root.mkdir(exist_ok=True)
     @asynccontextmanager
@@ -97,7 +99,12 @@ def create_app(root,allowed_hosts=("127.0.0.1:8000","localhost:8000")):
     def caps(): return {**capabilities(),"gallery":GALLERY}
     def project_id(pid):
         if ws.snapshot().project_id!=pid: raise KeyError(pid)
-    def packet(p): return {"project":p.to_dict(),"sha256":p.sha256,"constructions":evaluate(p),"recovery_notice":ws.recovery_notice}
+    def packet(p):
+        with construction_lock:
+            previous=construction_cache.get("nodes")
+            evaluated=evaluate(p,previous)
+            construction_cache.update(hash=p.sha256,nodes=evaluated["nodes"])
+        return {"project":p.to_dict(),"sha256":p.sha256,"constructions":evaluated,"recovery_notice":ws.recovery_notice}
     @app.get("/api/v1/projects/{pid}")
     def get_project(pid:str):
         project_id(pid);return packet(ws.snapshot())
@@ -106,6 +113,7 @@ def create_app(root,allowed_hosts=("127.0.0.1:8000","localhost:8000")):
         data=strict_json(await bounded_body(request))
         before=ws.snapshot()
         if "template" in data:p=new_project(data["template"],before.project_id,data.get("seed",42))
+        elif "blank" in data:p=blank_project(data["blank"]["dimension"],data["blank"]["unit"],before.project_id)
         else:p=Project(data["project"])
         return packet(ws.replace_project(data.get("revision"),p))
     @app.patch("/api/v1/projects/{pid}")
@@ -114,15 +122,33 @@ def create_app(root,allowed_hosts=("127.0.0.1:8000","localhost:8000")):
         if data.get("history") in ("undo","redo"): p=ws.history(data["revision"],data["history"]=="redo")
         else: p=ws.edit(data["revision"],data["edit"])
         return packet(p)
+    @app.post("/api/v1/projects/{pid}/preview")
+    async def preview(pid:str,request:Request):
+        project_id(pid);data=strict_json(await bounded_body(request));p=ws.snapshot()
+        candidate=p.apply_edit(data["revision"],{"objects":data["objects"]})
+        with construction_lock:previous=construction_cache.get("nodes")
+        return {"base_revision":p.revision,"constructions":evaluate(candidate,previous)}
+    @app.post("/api/v1/projects/{pid}/generate")
+    async def generate(pid:str,request:Request):
+        project_id(pid);data=strict_json(await bounded_body(request));p=ws.snapshot()
+        if data.get("revision")!=p.revision:raise Conflict("stale revision")
+        if p.model.space.dimension!=2:raise ValueError("2D generator requires 2D project")
+        o=generate_cloud(data["count"],data["seed"],data.get("window",[-1,-1,1,1]),"sites-"+secrets.token_hex(5))
+        scenes=[{**s,"object_ids":[*s["object_ids"],o["id"]]} for s in p.to_dict()["scenes"]]
+        return packet(ws.edit(p.revision,{"objects":[*p.to_dict()["objects"],o],"scenes":scenes}))
     @app.post("/api/v1/projects/{pid}/imports")
     async def imports(pid:str,request:Request,format:str,unit:str,revision:int):
         project_id(pid)
         raw=await bounded_body(request)
-        p=import_data(raw,format,unit,"browser upload")
+        if format=="bundle":
+            with tempfile.TemporaryDirectory() as tmp:
+                path=Path(tmp)/"project.zip";path.write_bytes(raw);p=import_bundle(path)
+            if p.model.space.unit!=unit:raise ValueError("bundle unit differs from explicit import unit")
+        else:p=import_data(raw,format,unit,"browser upload")
         before=ws.snapshot()
         if revision!=before.revision:raise Conflict("stale revision")
         preserve_source(raw,root)
-        if format=="json":return packet(ws.replace_project(revision,p))
+        if format in ("json","bundle"):return packet(ws.replace_project(revision,p))
         d=p.to_dict();o=d["objects"][0];o["id"]="import-"+secrets.token_hex(6)
         if d["space"]["dimension"]!=before.model.space.dimension or d["space"]["unit"]!=before.model.space.unit:
             # Explicit new workspace is required for a coordinate-space change.
@@ -154,16 +180,21 @@ def create_app(root,allowed_hosts=("127.0.0.1:8000","localhost:8000")):
         project_id(pid);data=strict_json(await bounded_body(request));p=ws.snapshot()
         if data.get("revision")!=p.revision: raise Conflict("stale revision")
         fmt=data.get("format","svg");scene=data.get("scene","main")
+        frozen=None
+        if data.get("job_id"):
+            record=jobs.get(data["job_id"])
+            if record["input_project_hash"]!=p.sha256 or "result" not in record:raise Conflict("run is unavailable or belongs to an older project revision")
+            frozen=OperationResult.model_validate(record["result"])
         if fmt not in ("svg","png","json","bundle","frames","mp4"): raise ValueError("unknown export format")
         if not render_lock.acquire(blocking=False): raise RuntimeError("renderer busy")
         try:
             from starlette.concurrency import run_in_threadpool
             def compute():
                 if fmt=="json":
-                    result=GeometryEngine().run(p,request_for(p))
+                    result=frozen or GeometryEngine().run(p,request_for(p))
                     return canonical(result.model_dump(mode="json")),"json","application/json",result.input_hash
                 if fmt in ("svg","png"):
-                    raw,r=render_bytes(p,scene,fmt,frame=data.get("frame"),frames=data.get("frames"))
+                    raw,r=render_bytes(p,scene,fmt,result=frozen,frame=data.get("frame"),frames=data.get("frames"))
                     return raw,fmt,"image/svg+xml" if fmt=="svg" else "image/png",r.input_hash if r else None
                 with tempfile.TemporaryDirectory() as tmp:
                     dest=Path(tmp)
@@ -172,9 +203,9 @@ def create_app(root,allowed_hosts=("127.0.0.1:8000","localhost:8000")):
                     fps=data.get("fps",30);count=data.get("frames",30)
                     if type(count) is not int or not 1<=count<=180: raise ValueError("studio export frame cap 180")
                     if fmt=="mp4":
-                        manifest=video(p,dest/"video.mp4",scene,fps,count)
+                        manifest=video(p,dest/"video.mp4",scene,fps,count,result=frozen)
                         return (dest/"video.mp4").read_bytes(),"mp4","video/mp4",manifest["input_hash"]
-                    manifest=animate(p,dest/"frames",scene,fps,count)
+                    manifest=animate(p,dest/"frames",scene,fps,count,result=frozen)
                     buf=io.BytesIO()
                     with zipfile.ZipFile(buf,"w",compression=zipfile.ZIP_STORED) as z:
                         for f in sorted((dest/"frames").iterdir()):
