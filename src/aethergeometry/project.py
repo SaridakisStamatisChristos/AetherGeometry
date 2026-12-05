@@ -7,6 +7,7 @@ import tempfile
 import threading
 import zipfile
 import hashlib
+from contextlib import contextmanager
 from pydantic import Field, model_validator
 from typing import Any, Literal
 from .contracts import Model, ID, CoordinateSpace, GeometryObject, ConstructionNode, finite_json, canonical, digest, DomainError, DATA_TYPES, object_dimension, CONSTRUCTION_SIGNATURES, Scene, Experiment, OperationRequest, OperationResult
@@ -133,32 +134,125 @@ class Project:
 
 class Conflict(RuntimeError): pass
 
+@contextmanager
+def file_lock(path):
+    """Serialize writers across processes on Windows and POSIX."""
+    with Path(path).open("a+b") as f:
+        f.seek(0,os.SEEK_END)
+        if f.tell()==0: f.write(b"\0");f.flush()
+        f.seek(0)
+        if os.name=="nt":
+            import msvcrt
+            msvcrt.locking(f.fileno(),msvcrt.LK_LOCK,1)
+        else:
+            import fcntl
+            fcntl.flock(f.fileno(),fcntl.LOCK_EX)
+        try: yield
+        finally:
+            f.seek(0)
+            if os.name=="nt": msvcrt.locking(f.fileno(),msvcrt.LK_UNLCK,1)
+            else: fcntl.flock(f.fileno(),fcntl.LOCK_UN)
+
 class Workspace:
-    """Single process owns commits. Thread-serialized optimistic revision checks."""
+    """Immutable revisions plus a single atomic authoritative state manifest.
+
+    project.geom.json is a user-readable mirror. A corrupt/mismatched mirror is
+    preserved before reconstruction from a verified snapshot; no stale state is
+    silently accepted. The manifest is committed last among authoritative data.
+    """
+    HISTORY_CAP=256
     def __init__(self,root,project):
-        self.root=Path(root); self.root.mkdir(parents=True,exist_ok=True)
+        self.root=Path(root);self.root.mkdir(parents=True,exist_ok=True)
         self.path=self.root/"project.geom.json"
-        self.lock=threading.RLock()
-        self.current=Project.load(self.path) if self.path.exists() else project
-        if not self.path.exists(): self.current.save(self.path)
-        self.undo_stack=[]; self.redo_stack=[]
+        self.state_path=self.root/".workspace-state.json"
+        self.revisions=self.root/".revisions";self.revisions.mkdir(exist_ok=True)
+        self.lock_path=self.root/".workspace.lock"
+        self.lock=threading.RLock();self.recovery_notice=None
+        with self.lock,file_lock(self.lock_path):
+            if self.state_path.exists():
+                self._load_state()
+                self._repair_mirror()
+            else:
+                self.current=Project.load(self.path) if self.path.exists() else project
+                self.undo_stack=[];self.redo_stack=[]
+                self._store(self.current);self._write_state(self.current,[],[])
+                if not self.path.exists(): self.current.save(self.path)
+    def _store(self,p):
+        path=self.revisions/(p.sha256+".json")
+        if path.exists():
+            if Project.load(path).sha256!=p.sha256: raise ValueError("revision integrity failure")
+        else: p.save(path)
+    def _read_revision(self,sha):
+        if not isinstance(sha,str) or len(sha)!=64 or any(c not in "0123456789abcdef" for c in sha):
+            raise ValueError("invalid revision hash")
+        p=Project.load(self.revisions/(sha+".json"))
+        if p.sha256!=sha: raise ValueError("revision integrity failure")
+        return p
+    def _write_state(self,p,undo,redo):
+        state={"schema_version":"1.0","current":p.sha256,"undo":[x.sha256 for x in undo],"redo":[x.sha256 for x in redo]}
+        atomic_write(self.state_path,canonical(state),replace=self.state_path.exists())
+    def _load_state(self):
+        state=strict_json(self.state_path.read_bytes())
+        if set(state)!={"schema_version","current","undo","redo"} or state["schema_version"]!="1.0":
+            raise ValueError("invalid workspace state")
+        if len(state["undo"])+len(state["redo"])>self.HISTORY_CAP: raise ValueError("history cap")
+        self.current=self._read_revision(state["current"])
+        self.undo_stack=[self._read_revision(x) for x in state["undo"]]
+        self.redo_stack=[self._read_revision(x) for x in state["redo"]]
+    def _repair_mirror(self):
+        if self.path.exists():
+            try:
+                if Project.load(self.path).sha256==self.current.sha256: return
+            except (ValueError,OSError): pass
+            with self.path.open("rb") as f: raw=f.read(MAX_BYTES+1)
+            if len(raw)>MAX_BYTES: raise ValueError("mismatched project mirror exceeds recovery budget")
+            backup=self.root/("recovered-"+hashlib.sha256(raw).hexdigest()+".json")
+            if not backup.exists(): atomic_write(backup,raw)
+            self.recovery_notice="Project mirror differed from verified workspace state; original preserved as "+backup.name
+        else: self.recovery_notice="Missing project mirror reconstructed from verified workspace state"
+        self.current.save(self.path,replace=self.path.exists())
+    def _check_current(self,revision):
+        state=strict_json(self.state_path.read_bytes())
+        if state["current"]!=self.current.sha256:
+            self._load_state()
+            raise Conflict("workspace changed in another process; reload current revision")
+        if type(revision) is not int or revision!=self.current.revision: raise Conflict("stale revision")
+    def _commit(self,after,undo,redo):
+        if len(undo)+len(redo)>self.HISTORY_CAP:
+            raise DomainError("undo history budget; export project to a fresh workspace","budget_exceeded")
+        self._store(after)
+        self._write_state(after,undo,redo)
+        self.current=after;self.undo_stack=undo;self.redo_stack=redo
+        # The authoritative state has committed. A mirror I/O error is explicit
+        # and recoverable; never report the committed transaction as rolled back.
+        try: after.save(self.path,replace=self.path.exists())
+        except OSError as e: self.recovery_notice="Committed to immutable state; project mirror requires recovery: "+str(e)
+        return after
     def snapshot(self):
         with self.lock: return self.current
     def edit(self,revision,edit):
-        with self.lock:
-            before=self.current; after=before.apply_edit(revision,edit)
-            after.save(self.path,replace=True); self.current=after
-            self.undo_stack.append(before); self.redo_stack.clear()
-            return after
+        with self.lock,file_lock(self.lock_path):
+            self._check_current(revision)
+            before=self.current;after=before.apply_edit(revision,edit)
+            return self._commit(after,[*self.undo_stack,before],[])
+    def replace_project(self,revision,project):
+        with self.lock,file_lock(self.lock_path):
+            self._check_current(revision)
+            before=self.current;data=project.to_dict()
+            data["project_id"]=before.project_id;data["revision"]=before.revision+1
+            return self._commit(Project(data),[*self.undo_stack,before],[])
     def history(self,revision,redo=False):
-        with self.lock:
-            if revision!=self.current.revision: raise Conflict("stale revision")
+        with self.lock,file_lock(self.lock_path):
+            self._check_current(revision)
             source,dest=(self.redo_stack,self.undo_stack) if redo else (self.undo_stack,self.redo_stack)
             if not source: raise ValueError("no history")
-            before=self.current; data=source[-1].to_dict(); data["revision"]=before.revision+1
-            after=Project(data); after.save(self.path,replace=True)
-            source.pop(); dest.append(before); self.current=after
-            return after
+            before=self.current;data=source[-1].to_dict();data["revision"]=before.revision+1
+            after=Project(data)
+            return self._commit(after,[*dest,before] if redo else source[:-1],source[:-1] if redo else [*dest,before])
+    def recover(self):
+        with self.lock,file_lock(self.lock_path):
+            self._load_state();self._repair_mirror()
+            return self.current
 
 def export_bundle(project,path,replace=False):
     import io

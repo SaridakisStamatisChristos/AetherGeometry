@@ -65,3 +65,22 @@ def request_for(project,experiment=None):
     match=next((x for x in rows if experiment is None or x["id"]==experiment),None)
     if match is None: raise ValueError("unknown experiment")
     return OperationRequest.model_validate({**match["request"],"revision":project.revision})
+
+def blank_project(dimension=2,unit="m",project_id="demo"):
+    from .interchange import SCALES
+    if unit not in SCALES:raise ValueError("unsupported coordinate unit")
+    return Project({"project_id":project_id,"name":"Untitled geometry laboratory","space":{"dimension":dimension,"unit":unit,"scale_to_si":SCALES[unit]},
+        "objects":[],"constructions":[],"experiments":[],"scenes":[{"scene_id":"main","object_ids":[],"theme":"light"}],"metadata":{}})
+
+def frozen_sweep(project,experiment,parameter,values):
+    from .contracts import digest
+    from .operations import GeometryEngine
+    req=request_for(project,experiment)
+    if len(values)>256:raise ValueError("sweep cap")
+    engine=GeometryEngine();rows=[]
+    for i,value in enumerate(values):
+        r=OperationRequest.model_validate({**req.model_dump(mode="json"),"parameters":{**req.parameters,parameter:value}})
+        outcome=engine.run(project,r)
+        rows.append({"item_id":digest({"project":project.sha256,"experiment":experiment,"parameter":parameter,"index":i,"value":value}),
+                     "index":i,"value":value,"result":outcome.model_dump(mode="json")})
+    return {"schema_version":"1.0","project_hash":project.sha256,"revision":project.revision,"experiment":experiment,"parameter":parameter,"runs":rows}

@@ -17,7 +17,7 @@ from ..contracts import OperationRequest, DomainError, canonical
 from ..operations import capabilities, GeometryEngine
 from ..experiments import new_project, GALLERY, request_for
 from ..constructions import evaluate
-from ..interchange import import_data, exact_weld
+from ..interchange import import_data, exact_weld, preserve_source
 from ..jobs import Jobs
 from ..render import render_bytes, animate, video
 
@@ -79,6 +79,12 @@ def create_app(root,allowed_hosts=("127.0.0.1:8000","localhost:8000")):
     def js(): return FileResponse(HERE/"app.js",media_type="application/javascript")
     @app.get("/style.css")
     def css(): return FileResponse(HERE/"style.css",media_type="text/css")
+    async def bounded_body(request):
+        result=bytearray()
+        async for part in request.stream():
+            if len(result)+len(part)>MAX_BYTES:raise DomainError("request exceeds byte budget","budget_exceeded")
+            result.extend(part)
+        return bytes(result)
     @app.get("/api/v1/session")
     def session(): return {"token":token,"project_id":ws.snapshot().project_id}
     @app.get("/api/v1/health")
@@ -91,56 +97,45 @@ def create_app(root,allowed_hosts=("127.0.0.1:8000","localhost:8000")):
     def caps(): return {**capabilities(),"gallery":GALLERY}
     def project_id(pid):
         if ws.snapshot().project_id!=pid: raise KeyError(pid)
-    def packet(p): return {"project":p.to_dict(),"sha256":p.sha256,"constructions":evaluate(p)}
+    def packet(p): return {"project":p.to_dict(),"sha256":p.sha256,"constructions":evaluate(p),"recovery_notice":ws.recovery_notice}
     @app.get("/api/v1/projects/{pid}")
     def get_project(pid:str):
         project_id(pid);return packet(ws.snapshot())
     @app.post("/api/v1/projects")
     async def create(request:Request):
-        data=strict_json(await request.body())
-        with ws.lock:
-            before=ws.current
-            if data.get("revision")!=before.revision: raise Conflict("stale revision")
-            if "template" in data: p=new_project(data["template"],before.project_id,data.get("seed",42))
-            else: p=Project(data["project"])
-            d=p.to_dict();d["revision"]=before.revision+1;d["project_id"]=before.project_id
-            after=Project(d);after.save(ws.path,replace=True);ws.current=after;ws.undo_stack.append(before);ws.redo_stack.clear()
-            return packet(after)
+        data=strict_json(await bounded_body(request))
+        before=ws.snapshot()
+        if "template" in data:p=new_project(data["template"],before.project_id,data.get("seed",42))
+        else:p=Project(data["project"])
+        return packet(ws.replace_project(data.get("revision"),p))
     @app.patch("/api/v1/projects/{pid}")
     async def edit(pid:str,request:Request):
-        project_id(pid);data=strict_json(await request.body())
+        project_id(pid);data=strict_json(await bounded_body(request))
         if data.get("history") in ("undo","redo"): p=ws.history(data["revision"],data["history"]=="redo")
         else: p=ws.edit(data["revision"],data["edit"])
         return packet(p)
     @app.post("/api/v1/projects/{pid}/imports")
     async def imports(pid:str,request:Request,format:str,unit:str,revision:int):
         project_id(pid)
-        raw=await request.body()
+        raw=await bounded_body(request)
         p=import_data(raw,format,unit,"browser upload")
-        with ws.lock:
-            before=ws.current
-            if revision!=before.revision: raise Conflict("stale revision")
-            if format=="json":
-                d=p.to_dict();d["project_id"]=pid;d["revision"]=before.revision+1
-                after=Project(d)
-            else:
-                d=p.to_dict();o=d["objects"][0]
-                o["id"]="import-"+secrets.token_hex(6)
-                if d["space"]["dimension"]!=before.model.space.dimension or d["space"]["unit"]!=before.model.space.unit:
-                    raise ValueError("import coordinate space mismatch; create matching project first")
-                after=before.apply_edit(revision,{"objects":[*before.to_dict()["objects"],o]})
-                # Preserve actual uploaded source separately; no user filename is interpreted as path.
-                from ..project import atomic_write
-                path=Path(root)/"sources"/hashlib.sha256(raw).hexdigest()
-                if not path.exists(): atomic_write(path,raw)
-            after.save(ws.path,replace=True);ws.current=after;ws.undo_stack.append(before);ws.redo_stack.clear()
-            return packet(after)
+        before=ws.snapshot()
+        if revision!=before.revision:raise Conflict("stale revision")
+        preserve_source(raw,root)
+        if format=="json":return packet(ws.replace_project(revision,p))
+        d=p.to_dict();o=d["objects"][0];o["id"]="import-"+secrets.token_hex(6)
+        if d["space"]["dimension"]!=before.model.space.dimension or d["space"]["unit"]!=before.model.space.unit:
+            # Explicit new workspace is required for a coordinate-space change.
+            raise ValueError("import coordinate space mismatch; create matching project first")
+        scenes=[{**s,"object_ids":[*s["object_ids"],o["id"]]} for s in before.to_dict()["scenes"]]
+        return packet(ws.edit(revision,{"objects":[*before.to_dict()["objects"],o],"scenes":scenes}))
     @app.post("/api/v1/projects/{pid}/runs",status_code=202)
     async def run(pid:str,request:Request):
-        project_id(pid);data=strict_json(await request.body())
+        project_id(pid);data=strict_json(await bounded_body(request))
         req=OperationRequest.model_validate(data)
         if req.revision!=ws.snapshot().revision: raise Conflict("stale revision")
-        return {"job_id":jobs.submit(req),"state":"running"}
+        job=jobs.submit(req)
+        return {"job_id":job,"state":jobs.get(job)["state"]}
     @app.get("/api/v1/runs/{job}")
     def result(job:str): return jobs.get(job)
     @app.post("/api/v1/runs/{job}/cancel")
@@ -156,7 +151,7 @@ def create_app(root,allowed_hosts=("127.0.0.1:8000","localhost:8000")):
         return {"artifact_id":aid,"url":"/api/v1/artifacts/"+aid,"sha256":sha,"size":len(raw),"revision":revision,"input_hash":input_hash}
     @app.post("/api/v1/projects/{pid}/renders")
     async def render(pid:str,request:Request):
-        project_id(pid);data=strict_json(await request.body());p=ws.snapshot()
+        project_id(pid);data=strict_json(await bounded_body(request));p=ws.snapshot()
         if data.get("revision")!=p.revision: raise Conflict("stale revision")
         fmt=data.get("format","svg");scene=data.get("scene","main")
         if fmt not in ("svg","png","json","bundle","frames","mp4"): raise ValueError("unknown export format")
