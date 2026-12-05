@@ -114,7 +114,7 @@ def mesh_section(data,origin,normal,tolerance=0.0):
     keystr=lambda k:":".join(map(str,k))
     residual=max((abs(float((p-o)@n)) for p in nodes.values()),default=0.)
     scale=max(1.,float(np.max(np.abs(v-o),initial=0.)))
-    allowance=tolerance+64*np.finfo(float).eps*scale
+    allowance=float(tolerance+64*np.finfo(float).eps*scale)
     if residual>allowance:raise DomainError("section plane residual exceeds declared tolerance plus rounding bound","numerical_failure")
     basis_residual=max(abs(float(u@n)),abs(float(w@n)),abs(float(u@w)),abs(float(u@u)-1),abs(float(w@w)-1))
     reconstruction=max((float(np.linalg.norm((p-o)-xy(p)[0]*u-xy(p)[1]*w)) for p in nodes.values()),default=0.)

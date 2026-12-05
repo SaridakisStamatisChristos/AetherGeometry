@@ -1,3 +1,5 @@
 # Verification failure and repair lineage
 
 - F-001: commit `66c2e567189e4cc4f6af62859cd33b4b9d49d2fa`, [scoped run 47519179068](https://github.com/SaridakisStamatisChristos/AetherGeometry/actions/runs/47519179068). Dependency install succeeded, compileall failed in spatial.py line 110: unmatched closing parenthesis in window-edge comprehension. Earliest invalidated phase: GENERATE, C3. Repair: close the any() invocation; re-run compilation and scoped numerical/integration gates. No tests removed or weakened. The old run supplies no numerical PASS evidence.
+
+- F-002: [run 47521332790](https://github.com/SaridakisStamatisChristos/AetherGeometry/actions/runs/47521332790), 68 passed and 3 failed. The new randomized spatial reference wrongly assumed a fixed approximate hull area. Replaced that assumption with independent supporting-edge area computation, not a relaxed tolerance. Section residual allowance was a NumPy scalar rejected by the strict JSON result contract; convert to native finite float at the boundary. Existing tests retained.
