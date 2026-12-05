@@ -9,7 +9,7 @@ import zipfile
 import hashlib
 from pydantic import Field, model_validator
 from typing import Any, Literal
-from .contracts import Model, ID, CoordinateSpace, GeometryObject, ConstructionNode, finite_json, canonical, digest, DomainError
+from .contracts import Model, ID, CoordinateSpace, GeometryObject, ConstructionNode, finite_json, canonical, digest, DomainError, DATA_TYPES, object_dimension, CONSTRUCTION_SIGNATURES, Scene, Experiment, OperationRequest, OperationResult
 
 MAX_BYTES=64*1024*1024
 
@@ -62,22 +62,36 @@ class ProjectV1(Model):
         if len(objects)!=len(self.objects) or len(nodes)!=len(self.constructions) or objects.keys()&nodes.keys():
             raise ValueError("duplicate object/construction ID")
         for o in objects.values():
-            if o.kind=="point":
-                d=len(o.data["coordinates"])
-            else: d=3 if o.kind=="triangle_mesh" else 2
-            if d!=self.space.dimension: raise ValueError("geometry dimension mismatch")
+            if object_dimension(o)!=self.space.dimension: raise ValueError("geometry dimension mismatch")
         if len(nodes)>2048: raise ValueError("construction budget")
-        resolved=set(objects)
+        resolved={i:o.kind for i,o in objects.items()}
         unresolved=dict(nodes)
+        if unresolved and self.space.dimension!=2: raise ValueError("constructions require 2D Cartesian space")
         while unresolved:
-            ready=[k for k,n in unresolved.items() if set(n.inputs)<=resolved]
+            ready=[k for k,n in unresolved.items() if set(n.inputs)<=resolved.keys()]
             if not ready: raise ValueError("missing reference or cyclic construction graph")
             for k in ready:
-                resolved.add(k); del unresolved[k]
+                node=unresolved.pop(k)
+                signature,out_kind=CONSTRUCTION_SIGNATURES[node.op]
+                if tuple(resolved[i] for i in node.inputs)!=signature: raise ValueError("construction signature mismatch: "+k)
+                resolved[k]=out_kind
         for collection,key in ((self.experiments,"id"),(self.scenes,"scene_id")):
             ids=[v.get(key) for v in collection]
             if any(not isinstance(i,str) or not i or len(i)>128 for i in ids) or len(set(ids))!=len(ids):
                 raise ValueError("invalid or duplicate "+key)
+        experiments=[Experiment.model_validate(x) for x in self.experiments]
+        scenes=[Scene.model_validate(x) for x in self.scenes]
+        for e in experiments:
+            if not set(e.request.input_ids)<=resolved.keys(): raise ValueError("experiment references unknown object")
+            if e.request.revision>self.revision: raise ValueError("experiment references future revision")
+        exp_ids={e.id for e in experiments}
+        for s in scenes:
+            if not set(s.object_ids+s.layer_order)<=resolved.keys(): raise ValueError("scene references unknown object")
+            if s.experiment_id is not None and s.experiment_id not in exp_ids: raise ValueError("scene references unknown experiment")
+            if any(a.object_id is not None and a.object_id not in resolved for a in s.annotations): raise ValueError("unknown annotation anchor")
+            if any(len(a.anchor)!=self.space.dimension for a in s.annotations): raise ValueError("annotation dimension mismatch")
+        object.__setattr__(self,"experiments",tuple(e.model_dump(mode="json",exclude_none=True) for e in experiments))
+        object.__setattr__(self,"scenes",tuple(s.model_dump(mode="json",exclude_none=True) for s in scenes))
         finite_json(self.model_dump(mode="json"))
         return self
 
@@ -109,6 +123,11 @@ class Project:
         allowed={"objects","constructions","experiments","scenes","name","metadata"}
         if not isinstance(edit,dict) or not set(edit)<=allowed: raise ValueError("unsupported edit")
         # No implicit coordinate-space conversion or identity replacement.
+        if "objects" in edit:
+            old={o["id"]:o for o in data["objects"]}
+            for o in edit["objects"]:
+                if o["id"] in old and o["kind"]!=old[o["id"]]["kind"]:
+                    raise ValueError("existing object kind is immutable")
         data.update(edit); data["revision"]+=1
         return Project(data)
 
@@ -161,5 +180,20 @@ def import_bundle(path):
         if manifest!={"schema_version":"1.0","files":{"project.geom.json":{"size":len(raw),"sha256":hashlib.sha256(raw).hexdigest()}}}: raise ValueError("bundle integrity failure")
         return Project(strict_json(raw))
 
-def schema():
-    return ProjectV1.model_json_schema()
+def schema(kind="project"):
+    models={"project":ProjectV1,"request":OperationRequest,"result":OperationResult,"scene":Scene,"experiment":Experiment}
+    if kind not in models: raise ValueError("unknown schema kind")
+    result=models[kind].model_json_schema()
+    result["$schema"]="https://json-schema.org/draft/2020-12/schema"
+    result["$id"]="https://aethergeometry.local/schemas/"+kind+"-v1.json"
+    if kind=="project":
+        defs=result.setdefault("$defs",{})
+        for name,cls in DATA_TYPES.items():
+            sub=cls.model_json_schema(ref_template="#/$defs/{model}")
+            for key,value in sub.pop("$defs",{}).items(): defs.setdefault(key,value)
+            defs[cls.__name__]=sub
+        defs["GeometryObject"]["allOf"]=[
+            {"if":{"properties":{"kind":{"const":name}},"required":["kind"]},
+             "then":{"properties":{"data":{"$ref":"#/$defs/"+cls.__name__}}}}
+            for name,cls in DATA_TYPES.items()]
+    return result

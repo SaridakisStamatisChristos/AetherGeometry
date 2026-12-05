@@ -57,6 +57,19 @@ def polygon_overlay(a,b=None,operation="intersection",**params):
     elif operation=="repair": out=shapely.make_valid(g)
     else: raise DomainError("unknown overlay","unsupported")
     if not out.is_valid: raise DomainError(shapely.is_valid_reason(out),"numerical_failure")
+    samples=0
+    if other is not None:
+        x0=min(g.bounds[0],other.bounds[0]);y0=min(g.bounds[1],other.bounds[1])
+        x1=max(g.bounds[2],other.bounds[2]);y1=max(g.bounds[3],other.bounds[3])
+        tol=1e-10*max(x1-x0,y1-y0)
+        for i in range(7):
+            for j in range(7):
+                q=Point(x0+(i+.5)*(x1-x0)/7,y0+(j+.5)*(y1-y0)/7)
+                if min(g.boundary.distance(q),other.boundary.distance(q))<=tol: continue
+                a,b=g.contains(q),other.contains(q)
+                expected={"union":a or b,"intersection":a and b,"difference":a and not b,"symmetric_difference":a!=b}[operation]
+                if out.contains(q)!=expected: raise DomainError("overlay sampled membership mismatch","numerical_failure")
+                samples+=1
     return {"geometry":mapping(out),"source_geometry":mapping(g),"before":before,"after":topology(out),
             "area_delta":out.area-g.area,"operation":operation,"parameters":params,
-            "backend_valid":True,"other_geometry":mapping(other) if other is not None else None}
+            "backend_valid":True,"membership_samples":samples,"other_geometry":mapping(other) if other is not None else None}

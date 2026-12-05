@@ -18,7 +18,7 @@ def unique(data):
 
 def convex_hull(data, trace=False):
     p,ids,aliases=unique(data)
-    if trace and len(p)>2048: raise DomainError("trace exceeds cap","budget_exceeded")
+    if trace and len(p)>512: raise DomainError("trace exceeds 512-site cap","budget_exceeded")
     events=[]
     def chain(order,name):
         h=[]
@@ -32,6 +32,23 @@ def convex_hull(data, trace=False):
     if len(p)<2: idx=list(range(len(p)))
     else: idx=chain(range(len(p)),"lower")[:-1]+chain(range(len(p)-1,-1,-1),"upper")[:-1]
     xy=[p[i] for i in idx]; dimension=-1 if not xy else min(len(xy)-1,2)
+    if dimension==2:
+        if any(orient2d(xy[i-2],xy[i-1],xy[i])<=0 for i in range(len(xy))):
+            raise DomainError("hull convexity failure","numerical_failure")
+        # Binary fan search: exact tests, O(log h) per original unique point.
+        def covers(q):
+            a=xy[0]
+            if orient2d(a,xy[1],q)<0 or orient2d(a,xy[-1],q)>0: return False
+            lo,hi=1,len(xy)-1
+            while hi-lo>1:
+                mid=(lo+hi)//2
+                if orient2d(a,xy[mid],q)>=0: lo=mid
+                else: hi=mid
+            return orient2d(xy[lo],xy[hi],q)>=0
+        if not all(covers(q) for q in p): raise DomainError("hull containment failure","numerical_failure")
+    elif dimension==1:
+        if not all(orient2d(xy[0],xy[1],q)==0 and all(min(a,b)<=c<=max(a,b) for a,b,c in zip(xy[0],xy[1],q)) for q in p):
+            raise DomainError("segment hull containment failure","numerical_failure")
     return {"dimension":dimension,"vertices":xy,"vertex_ids":[ids[i] for i in idx],"aliases":aliases,
             "area":abs(ring_area(xy)) if dimension==2 else 0.,
             "perimeter":sum(math.dist(x,y) for x,y in zip(xy,xy[1:]+xy[:1])) if dimension==2 else (math.dist(*xy) if dimension==1 else 0.),
@@ -111,11 +128,20 @@ def voronoi_clipped(data,window):
     area=math.fsum(c["area"] for c in cells); target=(x1-x0)*(y1-y0); tol=1e-9*target
     if abs(area-target)>tol: raise DomainError("partition area residual","numerical_failure")
     geoms=[Polygon(c["vertices"]) for c in cells]; tree=STRtree(geoms)
+    max_violation=0.
+    scale=max(x1-x0,y1-y0); vertex_tol=1e-9*scale**2
     for i,g in enumerate(geoms):
+        for x,y in cells[i]["vertices"]:
+            sx,sy=p[i]
+            for qx,qy in p:
+                dx,dy=qx-sx,qy-sy
+                violation=2*(dx*(x-sx)+dy*(y-sy))-(dx*dx+dy*dy)
+                max_violation=max(max_violation,violation)
+                if violation>vertex_tol: raise DomainError("Voronoi vertex violates nearest-site inequality","numerical_failure")
         if g.distance(Point(p[i]))>1e-9*max(x1-x0,y1-y0): raise DomainError("site outside cell","numerical_failure")
         for j in tree.query(g):
             if j>i and g.intersection(geoms[j]).area>tol: raise DomainError("overlapping Voronoi cells","numerical_failure")
-    return {"cells":cells,"aliases":aliases,"window":window,"area":area,"area_residual":abs(area-target),"coverage":"partition"}
+    return {"cells":cells,"aliases":aliases,"window":window,"area":area,"area_residual":abs(area-target),"coverage":"partition","max_vertex_violation":max_violation,"vertex_tolerance":vertex_tol,"construction":"exact rational clipping; rounded binary64 vertices"}
 
 class SpatialIndex:
     def __init__(self,data):
@@ -147,6 +173,10 @@ class SpatialIndex:
 
 def nearest(data,q,k=1,radius=None):
     return SpatialIndex(data).query(q,k,radius)
+
+def radius_query(data,q,radius):
+    idx=SpatialIndex(data)
+    return idx.query(q,len(idx.ids),radius)
 
 def polygon_index_query(polygons,query):
     from .planar import polygon

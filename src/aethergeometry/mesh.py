@@ -50,6 +50,7 @@ def mesh_inspect(data):
     areas=np.linalg.norm(n,axis=1)/2
     volume=math.fsum(float(np.dot(w[a],np.cross(w[b],w[c])))/6 for a,b,c in f)
     ids=lambda es:[[m.vertex_ids[i] for i in e] for e in es]
+    surface_centroid=(np.sum((v[f[:,0]]+v[f[:,1]]+v[f[:,2]])/3*areas[:,None],axis=0)/math.fsum(areas)).tolist() if len(f) else None
     return {"vertices":len(v),"active_vertices":len(links),"edges":len(edges),"faces":len(f),
             "euler_characteristic":len(links)-len(edges)+len(f),"boundary_edges":ids(boundary),
             "nonmanifold_edges":ids(nonmanifold),"winding_conflicts":ids(winding),
@@ -57,7 +58,8 @@ def mesh_inspect(data):
             "isolated_vertices":[m.vertex_ids[i] for i in range(len(v)) if i not in links],
             "components":[[m.face_ids[i] for i in c] for c in comps],
             "surface_area":math.fsum(areas),"raw_signed_volume":volume,"physical_volume":None,
-            "solid_status":"unverified_solid","watertight_topology":bool(len(f) and not boundary and not nonmanifold and not bad_vertices),
+            "solid_status":"unverified_solid","watertight_topology":bool(len(f) and not boundary and not nonmanifold and not bad_vertices and not duplicate),
+            "orientation_consistent":not winding,"surface_centroid":surface_centroid,"volume_reference_origin":origin.tolist(),
             "normals":(n/(2*areas[:,None])).tolist() if len(f) else []}
 
 def mesh_section(data,origin,normal,tolerance=0.0):

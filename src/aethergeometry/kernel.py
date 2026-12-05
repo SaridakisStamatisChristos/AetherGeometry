@@ -95,6 +95,8 @@ def triangle_centers(a,b,c):
     a,b,c=map(point,(a,b,c))
     if not orient2d(a,b,c): raise DomainError("collinear triangle","degenerate")
     v=np.asarray([a,b,c]); w=v[1:]-v[0]
+    if not np.isfinite(np.linalg.cond(w)) or np.linalg.cond(w)>1e14:
+        raise DomainError("ill-conditioned circumcenter","numerical_failure")
     try: offset=np.linalg.solve(2*w,np.sum(w*w,axis=1))
     except np.linalg.LinAlgError as e: raise DomainError(str(e),"numerical_failure") from e
     cc=v[0]+offset
@@ -126,9 +128,13 @@ def circle_line(center,radius,p,d):
     if disc<0: return {"kind":"none","points":[]}
     mid=-bb/(2*aa)
     foot=[float(x+mid*y) for x,y in zip(p,d)]
-    if not disc: return {"kind":"tangent","points":[foot]}
+    if not disc:
+        if not math.isclose(math.dist(foot,list(map(float,center))),float(r),rel_tol=1e-9,abs_tol=1e-12*max(float(r),1e-300)):
+            raise DomainError("tangent coordinate residual","numerical_failure")
+        return {"kind":"tangent","points":[foot]}
     step=math.sqrt(float(disc/(4*aa*aa)))
     pts=[[x+s*step*float(y) for x,y in zip(foot,d)] for s in (-1,1)]
+    if pts[0]==pts[1]: raise DomainError("distinct intersections collapse in binary64","numerical_failure")
     if not all(math.isclose(math.dist(q,list(map(float,center))),float(r),rel_tol=1e-9,abs_tol=1e-12*max(float(r),1e-300)) for q in pts):
         raise DomainError("circle residual","numerical_failure")
     return {"kind":"two","points":pts}
@@ -145,10 +151,14 @@ def circle_circle(a,r,b,s):
     t=(r*r-s*s+d2)/(2*d2)
     foot=[float(x+t*y) for x,y in zip(a,d)]
     h2=r*r-t*t*d2
-    if not h2: return {"kind":"tangent","points":[foot]}
+    if not h2:
+        if any(not math.isclose(math.dist(foot,list(map(float,center))),float(radius),rel_tol=1e-9,abs_tol=1e-12*max(float(radius),1e-300)) for center,radius in ((a,r),(b,s))):
+            raise DomainError("tangent coordinate residual","numerical_failure")
+        return {"kind":"tangent","points":[foot]}
     if h2<0: raise DomainError("negative exact height","numerical_failure")
     k=math.sqrt(float(h2/d2)); perp=(-float(d[1]),float(d[0]))
     pts=[[x+sg*k*y for x,y in zip(foot,perp)] for sg in (-1,1)]
+    if pts[0]==pts[1]: raise DomainError("distinct intersections collapse in binary64","numerical_failure")
     for q in pts:
         for center,radius in ((a,r),(b,s)):
             if not math.isclose(math.dist(q,list(map(float,center))),float(radius),rel_tol=1e-9,abs_tol=1e-12*max(float(radius),1e-300)):
@@ -163,4 +173,44 @@ def affine(points,matrix,offset):
     if p.ndim!=2 or p.shape[1]!=len(m): raise DomainError("dimension mismatch")
     result=p@m.T+t
     if not np.isfinite(result).all() or np.max(np.abs(result),initial=0)>1e9: raise DomainError("transformed coordinates outside domain")
-    return {"coordinates":result.tolist(),"determinant":float(np.linalg.det(m))}
+    if len(m)==2:
+        a,b,c,d=map(lambda v:F(float(v)),m.ravel())
+        exact=a*d-b*c
+    else:
+        a,b,c,d,e,f,g,h,i=map(lambda v:F(float(v)),m.ravel())
+        exact=a*(e*i-f*h)-b*(d*i-f*g)+c*(d*h-e*g)
+    return {"coordinates":result.tolist(),"determinant":float(np.linalg.det(m)),
+            "determinant_sign":sign(exact),"singular":exact==0}
+
+def line_from_points(a,b):
+    a,b=map(point,(a,b))
+    d=sub(b,a)
+    if d==(0,0): raise DomainError("coincident points","degenerate")
+    return {"point":a,"direction":d}
+
+def angle_between(a,b):
+    a,b=map(point,(a,b))
+    na=math.hypot(*a);nb=math.hypot(*b)
+    if not na or not nb: raise DomainError("zero vector","degenerate")
+    u=[x/na for x in a];v=[x/nb for x in b]
+    return math.atan2(abs(cross(u,v)),sum(x*y for x,y in zip(u,v)))
+
+def angle_bisector(a,b,c):
+    a,b,c=map(point,(a,b,c))
+    u=sub(a,b);v=sub(c,b);nu=math.hypot(*u);nv=math.hypot(*v)
+    if not nu or not nv: raise DomainError("zero ray","degenerate")
+    # Exact collinearity and dot-product sign distinguish opposing rays.
+    ru,rv=sub(rational(a),rational(b)),sub(rational(c),rational(b))
+    if cross(ru,rv)==0 and sum(x*y for x,y in zip(ru,rv))<0:
+        raise DomainError("opposite rays","degenerate")
+    d=tuple(x/nu+y/nv for x,y in zip(u,v))
+    if math.hypot(*d)<1e-14: raise DomainError("ill-conditioned angle bisector","numerical_failure")
+    return {"point":b,"direction":d}
+
+def circle_from_center_point(a,b):
+    a,b=map(point,(a,b))
+    return {"center":a,"radius":math.dist(a,b)}
+
+def circle_through_three(a,b,c):
+    r=triangle_centers(a,b,c)
+    return {"center":r["circumcenter"],"radius":r["circumradius"],"radius_residual":r["radius_residual"]}

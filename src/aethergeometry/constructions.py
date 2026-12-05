@@ -22,11 +22,17 @@ def evaluate(project,previous=None):
                 try:
                     op=node.op
                     if node.parameters: raise DomainError("unsupported construction parameters")
-                    if op in ("point.midpoint","line.perpendicular_bisector","triangle.circumcenter","triangle.incenter"):
+                    if op in ("point.midpoint","line.from_points","line.perpendicular_bisector","line.angle_bisector","triangle.circumcenter","triangle.incenter","circle.from_center_point","circle.through_three"):
                         if any(d["kind"]!="point" for d in deps): raise DomainError("expected point inputs")
                         args=[d["data"]["coordinates"] for d in deps]
                         if op=="point.midpoint": kind,data="point",{"coordinates":k.midpoint(*args)}
                         elif op=="line.perpendicular_bisector": kind,data="line",k.perpendicular_bisector(*args)
+                        elif op=="line.from_points": kind,data="line",k.line_from_points(*args)
+                        elif op=="line.angle_bisector": kind,data="line",k.angle_bisector(*args)
+                        elif op=="circle.from_center_point": kind,data="circle",k.circle_from_center_point(*args)
+                        elif op=="circle.through_three":
+                            kind,data="circle",k.circle_through_three(*args)
+                            data.pop("radius_residual")
                         else:
                             kind,data="point",{"coordinates":k.triangle_centers(*args)["circumcenter" if op.endswith("circumcenter") else "incenter"]}
                     elif op=="line.intersection":
