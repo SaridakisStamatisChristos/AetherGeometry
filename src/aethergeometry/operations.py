@@ -110,7 +110,8 @@ class GeometryEngine:
                 scale=max(math.dist(a.data["coordinates"],b.data["coordinates"]) for a in rows for b in rows)
                 out["near_degenerate"]=abs(out["approximate_determinant"])<=request.numeric_policy.tolerance(scale,2)
             elif request.op=="polygon.measure":
-                scale=max(math.dist(a,b) for a in rows[0].data["exterior"] for b in [rows[0].data["exterior"][0]])
+                ring=rows[0].data["exterior"]
+                scale=math.hypot(*(max(p[j] for p in ring)-min(p[j] for p in ring) for j in (0,1)))
                 tol=request.numeric_policy.tolerance(scale,2)
                 if out["area_residual"]>tol: raise DomainError("shoelace area disagrees","numerical_failure")
                 validation={"coverage":"exhaustive","checks":["GEOS validity","independent shoelace area"],"area_tolerance":tol,"area_residual":out["area_residual"]}

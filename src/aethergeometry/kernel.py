@@ -74,11 +74,13 @@ def midpoint(a,b):
 def project(p,a,b,segment=False):
     p,a,b=map(point,(p,a,b))
     u=np.subtract(b,a)
-    n=float(u@u)
-    if n==0:
+    scale=float(np.max(np.abs(u)))
+    if scale==0:
         if not segment: raise DomainError("zero direction","degenerate")
         return {"point":a,"distance":math.dist(p,a),"t":0.0}
-    t=float(np.subtract(p,a)@u/n)
+    unit=u/scale
+    t=float(np.subtract(p,a)@unit/float(unit@unit)/scale)
+    if not math.isfinite(t): raise DomainError("projection parameter overflow","numerical_failure")
     if segment: t=min(1.,max(0.,t))
     q=np.asarray(a)+t*u
     return {"point":q.tolist(),"distance":math.dist(p,q),"t":t}

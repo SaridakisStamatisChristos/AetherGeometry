@@ -107,7 +107,7 @@ def voronoi_clipped(data,window):
         xy=[tuple(map(float,v)) for v in ring]; g=Polygon(xy)
         if not g.is_valid or g.is_empty: raise DomainError("rounded Voronoi cell invalid","numerical_failure")
         cells.append({"site_id":ids[i],"vertices":xy,"area":g.area,
-                      "window_edges":[k for k,(a,b) in enumerate(zip(ring,ring[1:]+ring[:1])) if any(a[j]==b[j]==v for j,v in ((0,F(x0)),(0,F(x1)),(1,F(y0)),(1,F(y1)))]})
+                      "window_edges":[k for k,(a,b) in enumerate(zip(ring,ring[1:]+ring[:1])) if any(a[j]==b[j]==v for j,v in ((0,F(x0)),(0,F(x1)),(1,F(y0)),(1,F(y1))))]})
     area=math.fsum(c["area"] for c in cells); target=(x1-x0)*(y1-y0); tol=1e-9*target
     if abs(area-target)>tol: raise DomainError("partition area residual","numerical_failure")
     geoms=[Polygon(c["vertices"]) for c in cells]; tree=STRtree(geoms)
@@ -124,6 +124,7 @@ class SpatialIndex:
         self.xy=np.array(p.coordinates,dtype=float).reshape(-1,2)
         self.xy.flags.writeable=False
         self.tree=cKDTree(self.xy,copy_data=True)
+        self.extent=float(np.max(np.abs(self.xy),initial=0))
     def query(self,q,k=1,radius=None):
         q=point(q)
         if type(k) is not int or k<0: raise DomainError("invalid k")
@@ -134,7 +135,7 @@ class SpatialIndex:
         cutoff=float(np.max(distances))
         if radius is not None: cutoff=min(cutoff,radius)
         # Conservative outward candidate radius; exact squared distances decide ties and inclusion.
-        pad=8*np.finfo(float).eps*max(cutoff,abs(q[0]),abs(q[1]),float(np.max(np.abs(self.xy))),1.)
+        pad=8*np.finfo(float).eps*max(cutoff,abs(q[0]),abs(q[1]),self.extent,1.)
         candidates=self.tree.query_ball_point(q,cutoff+pad)
         fq=tuple(map(F,q)); fr=F(radius)**2 if radius is not None else None
         values=[]

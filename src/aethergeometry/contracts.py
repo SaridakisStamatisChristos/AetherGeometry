@@ -2,6 +2,7 @@
 from __future__ import annotations
 from typing import Annotated, Literal, Any
 from math import isfinite
+from numbers import Real
 import json
 import hashlib
 from pydantic import BaseModel, ConfigDict, Field, BeforeValidator, model_validator
@@ -10,7 +11,7 @@ MAX_COORD = 1e9
 MAX_ITEMS = 100_000
 
 def coordinate(v):
-    if type(v) not in (int, float) or not -MAX_COORD <= v <= MAX_COORD:
+    if isinstance(v,bool) or not isinstance(v,Real) or not -MAX_COORD <= v <= MAX_COORD:
         raise ValueError("coordinate must be finite numeric within domain")
     return float(v)
 
