@@ -143,8 +143,14 @@ function quickParams(){
 async function history(action){setPacket(await api("/projects/"+pid,"PATCH",{revision:project.revision,history:action}));}
 async function run(){
  if(job)throw Error("A computation is running");
- const req=currentRequest();
- const accepted=await api("/projects/"+pid+"/runs","POST",req);job=accepted.job_id;const current=job;
+ const req=currentRequest(),revision=project.revision;
+ $("quality").textContent="Submitting";$("run").disabled=true;
+ let accepted;
+ try{accepted=await api("/projects/"+pid+"/runs","POST",req);}
+ catch(e){$("quality").textContent="Submission failed";$("run").disabled=false;throw e;}
+ $("run").disabled=false;
+ if(revision!==project.revision){await api("/runs/"+accepted.job_id+"/cancel","POST",{});return;}
+ job=accepted.job_id;const current=job;
  $("quality").textContent="Running";$("cancel").disabled=false;
  while(job===current){
   const r=await api("/runs/"+current);
